@@ -10,6 +10,7 @@
 import pathlib,re,bisect
 
 this_dir = pathlib.Path(__file__).absolute().parent
+assets_dir = this_dir / "../assets"
 
 fake = {}
 
@@ -79,6 +80,7 @@ def process(asm_file,rom_file,offset,end_address):
             else:
                 for j in range(i-1,i-5,-1):
                     prev = asm_lines[j]
+                    print(prev)
                     m = re.search("LD(.)\s+#\$(\w+)",prev)
                     if m:
                         reg = m.group(1)
@@ -164,4 +166,4 @@ def process(asm_file,rom_file,offset,end_address):
     with open(this_dir / (asm_file.stem + "_new.asm"),"w") as f:
         f.writelines(asm_lines)
 
-process(this_dir/"../src/pacland_6809.asm",this_dir/"rom.bin",offset=0x8000,end_address=0x10000)
+process(this_dir/"../src/main_6809.asm",assets_dir/"rom.bin",offset=0x8000,end_address=0x10000)

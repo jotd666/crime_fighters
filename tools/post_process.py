@@ -1,37 +1,123 @@
 import re,pathlib
 
-gamename = "pacland"
 
-# game_specific: replace or remove I/O addresses
-# if not done it will write in ROM here!!
-input_dict = {
-"watchdog_7800" : "",
-"irq_disable_7800":"",
-"irq_enable_7000":"",
-"flip_screen_on_9000":"",
-"flip_screen_off_9800":"",
-"bankswitch_3c00":"bank_switch",
-"mcu_ready_6982":["mcu_ready",""],
-"mcu_ready2_6984":["mcu_ready",""],
-"dsw_service_6a4d":["read_service",""],
-}
 
-# mcu_status_6985 ???
+# post-conversion automatic patches, allowing not to change the asm file by hand
 
-single_line_to_cc_protect = {0xc09e,0xc0ea}
-remove_error_in_next_line = {0x842a,0xb735,0xb77a,0xc0a0,0xc0ec,0xcdfa}
 
-remove_error_in_prev_line = {0Xde39,0xde49,0xde40,0xde50}
-line_to_push_cc_protect = set() | single_line_to_cc_protect
-line_to_pull_cc_protect = set() | single_line_to_cc_protect
-line_to_pull_cc_prev_protect = set()
+def subt(m):
+    tn = m.group(1)
+    rn = m.group(2)
+    offset = tn.split("_")[-1]
+    rval = f"""
+\t.ifndef\tRELEASE
+\tmove.w\t#0x{offset},d{rn}
+\t.endif
+\tlea\t{tn},a{rn}"""
+    return rval
+
+equates = []
+
+this_dir = pathlib.Path(__file__).absolute().parent
+
+source_dir = this_dir / "../src"
+
+class SourceChanger:
+    def __init__(self):
+        self.single_line_to_cc_protect = set()
+        self.remove_error_in_next_line = set()
+        self.remove_error_in_prev_line =set()
+        self.line_to_push_cc_protect = set() | self.single_line_to_cc_protect
+        self.line_to_pull_cc_protect = set() | self.single_line_to_cc_protect
+        self.line_to_pull_cc_prev_protect = set()
+
+sc_cpu1 = SourceChanger()
+sc_cpu1.remove_error_in_next_line = {0x9730,0x9756}
+
+
+def game_specific_cpu1(address,lines,i):
+    line = lines[i]
+    if address in [0x9728,0x974e]:
+        lines[i+1]=""
+    elif address in [0x972b,0x9751]:
+        line = change_instruction("add.b\t#0x20,(a0)",lines,i)  # make write atomic
+    elif address in [0x972D,0x9753]:
+        line = remove_instruction(lines,i)
+    elif address == 0xC663:
+        # original reads stack+2. we need to read stack+6 as 1. 4 bytes return address
+        # and 2. X pushed on stack as long (to avoid sign extend on return) but we need LSW
+        line = change_instruction("move.w\t(6,a7),d4",lines,i)
+    elif address in [0xb8a4,0xb8bf]:
+        line = change_instruction("lea\ttable_of_jump_tables_b8b7,a2",lines,i)
+    elif address in [0xb8c9,0xb8b3,0xb64d]:
+        # select proper jump table (3 locations)
+        line = "\tadd.w\td6,d6\n"+change_instruction("move.l\t(a2,d6.w),a2",lines,i)
+    elif address in [0x8592,0x85a1]:
+        line = change_instruction("rts",lines,i)  # rti => rts
+    elif address in {0xb643}:
+        line = change_instruction("lea\ttable_of_jump_tables_b664,a2",lines,i)
+    elif address == 0x800a:
+        # skip memory/video memory test of boot
+        line = change_instruction("jra\tnormal_start_8190",lines,i)
+    elif address == 0x81b9:
+        line += "\tjbsr\tosd_event_loop_cpu2\n"
+    elif address in [0x94FB,0x9503]:
+        line = f"\ttst.b\tinvincible_flag\njne\t0f\n{line}0:\n"
+    elif address == 0x8284:
+        lines[i+1] = change_instruction("jbsr\tosd_set_x_scroll_register\n",lines,i+1,False)
+    elif address == 0x8297:
+        lines[i+1] = change_instruction("jbsr\tosd_set_y_scroll_register\n",lines,i+1,False)
+    elif address == 0x81B6:
+        line = remove_instruction(lines,i)
+    elif address in [0x8ab0,0x9e27]:
+        line = change_instruction("tst.b\tlevel_select_flag",lines,i)
+    elif address == 0x81d5:
+        line = change_instruction("move.b\tinvincible_flag,d0",lines,i)
+
+    # context changes (file loading)
+    elif address in [0xa53b,0xA167]:
+        line = "\tjbsr\tset_level_context   | next level: set new context\n"+line
+    elif address == 0x903d:
+        line = "\tjbsr\tset_level1_context   | attract mode level 1\n"+line
+    elif address in [0x9DDD,0x9210]: #,0xA633
+        line = "\tjbsr\tset_intermission_context\n"+line
+    elif address == 0xA633:
+        line = "\tjbsr\tset_end_context\n"+line
+    return line
+
+sc_cpu2 = SourceChanger()
+
+def game_specific_cpu2(address,lines,i):
+    line = lines[i]
+    if address in [0x8194,0x81ac]:
+        line = change_instruction("rts",lines,i)  # rti => rts
+    elif address == 0x80A1:
+    #return after init
+        line += "\trts\n"
+##    elif address in {0x807C,0x8097,0x806E,0x8061,0x8051,0x8044,0x8034,0x8027,0x800F}:
+##        line = change_instruction("nop",lines,i)  # disable shit in init, like rom checksum or sync
+##    elif address == 0x8080:
+##        line = change_instruction("jra\tl_808a",lines,i)  # checksume always good
+    elif address in {}:
+        line = change_instruction(f'BREAKPOINT "{address:04x}"',lines,i)
+    elif address == 0xcf21:
+        line = change_instruction("lea\ttable_of_jump_tables_cf30,a2",lines,i)+"\tmoveq\t#0,d0\n"
+    elif address == 0xcf28:
+        line = change_instruction("asl.b\t#2,d0",lines,i)
+    elif address == 0xcf29:
+        line = change_instruction("move.l\t(a2,d0.w),a2",lines,i)
+    elif address == 0x8008:
+        # skip memory/video memory test of boot
+        kill_code(lines,i,0x8097)
+    elif address == 0x80FD:
+        line = change_instruction("jbra\tosd_set_dsw_settings",lines,i)
+    return line
+
+dreg_dict = {'a':'d0','b':'d1'}
+areg_dict = {'x':'a2','y':'a3','u':'a4'}
 
 jtre = re.compile("#jump_table_(\w+)")
-access_bank = re.compile("GET_ADDRESS\s+0x[4-5]\w\w\w",flags=re.I)
-
-
-store_to_video = re.compile("GET_ADDRESS\s+(0x[01]\w\w\w|video_ram_d)",flags=re.I)   # game_specific: here pacland has video mem at 0x0000-0x1FFF
-
+access_bank = re.compile("GET_ADDRESS\s+0x[6-7]\w\w\w",flags=re.I)
 
 
 def process_jump_table(line):
@@ -68,132 +154,24 @@ def process_jump_table(line):
     return line
 
 
-def game_specific(address,lines,i):
-    line = lines[i]
-
-    if address in {0xb733,0xb778}:
-        line = change_instruction("movem.l\td0,-(sp)",lines,i)
-    elif address in {0xddbc,0xddcf,0xdddc,0xe0c0,0xe0c3,0xcfbc,0xcfc9}:
-        line = remove_instruction(lines,i)
-    elif address == 0xde92:
-        line = change_instruction("rts",lines,i)
-    elif address == 0xca8e:
-        lines[i+1] = remove_error(lines[i+1]) + "\tmove.b\t(a0),d7\n"
-        lines[i+2] = change_instruction("addx.b\td7,d1",lines,i+2)
-    elif address in [0xf095,0Xd308,0Xd3e0]:
-        lines[i+2] = remove_error(lines[i+2])
-    elif address == 0xcfc6:
-        line = change_instruction("jmp\tosd_set_bg_scroll",lines,i)
-
-    elif address == 0xcfb9:
-        line = change_instruction("jbsr\tosd_set_fg_scroll",lines,i)
-    elif address == 0xcdf1:
-        line += "\tscc\td7\n"
-    elif address in [0xcdf6,0xcdfa]:  # interleaved Z & C tests
-        line = change_instruction("tst.b\td7",lines,i)+line.replace("jcc","jne")
-
-    # skip memory test
-    elif address == 0xDEE6:
-        line = change_instruction("jra\tl_df42",lines,i)
-    elif address == 0xdf42:
-        line = "l_df42:\n"+line
-    # skip RAM test/write that also corrupts MCU shared memory (should be zero)
-    elif address == 0xdf52:
-        line = """\tmoveq\t#0,d0
-\tjra\tcontinue_boot_e022
-"""
-    elif address == 0Xe16d:
-        line = change_instruction("jra\tl_ddcc",lines,i)
-    # skip freeze
-    elif address == 0xDE73:
-        line = remove_instruction(lines,i)
-    # skip ROM checksum
-    elif address == 0xE080:
-        line = change_instruction("jra\trom_checksum_ok_e0ac",lines,i)
-    # skip mcu check
-    elif address == 0xE13C:
-        line = remove_instruction(lines,i)
-    if "((entry_" in line:
-        line = remove_instruction(lines,i,False)
-        # next line needs address "compression", subtracting base
-        # should work as the addresses are high enough (plus 2 divide as delta is even)
-        lines[i+1] = lines[i+1].replace("move.w","move.l")
-
-    if address == 0xde36:
-        # replace routine completely
-        line = """\tmove.l\ttask_stack_pointer,a0        | [$de36: ldu    task_stack_pointer_3690] load pointer
-\tlea\tnative_stack-0x3000*4,a1   | lowest top stack is 35BE
-\tadd.l\td2,d2
-\tadd.l\td2,d2       | expand offsets * 4 to be more comfy
-\tadd.l\td2,a1
-\tmove.l\ta1,-(a0)
-\tmove.l\ta0,task_stack_pointer              | [$de3b: stu    task_stack_pointer_3690] store updated pointer
-\tmove.l\t(a1),d1
-\tmove.l\ta7,(a1)
-\tmove.l\td1,a7
-\tmoveq\t#0,d1
-\tmoveq\t#0,d2    | clear MSBs
-\trts                                        | [$de45: rts] and return (to other context)
-
-"""
-        for j in range(i+1,i+21):
+def remove_continuing_lines(lines,i):
+    for j in range(i+1,i+4):
+        if "[...]" in lines[j]:
             lines[j] = ""
-
-    elif address == 0xde0a:
-        if ">>" in line:
-            line = change_instruction("move.l    #slot_stack_top,task_stack_pointer",lines,i)
         else:
-            line = ""
-        for j in range(i+1,i+5):
-            lines[j] = ""
+            break
 
-
-    elif address == 0xde46:
-        # replace routine completely
-        line = """\tmove.l\ttask_stack_pointer,a0        | [$de36: ldu    task_stack_pointer_3690] load pointer
-\tmove.l\t(a0)+,a1
-\tmove.l\ta0,task_stack_pointer              | [$de4b: stu    task_stack_pointer_3690] store updated pointer
-\tmove.l\t(a1),d1
-\tmove.l\ta7,(a1)
-\tmove.l\td1,a7
-\tmoveq\t#0,d1
-\tmoveq\t#0,d2    | clear MSBs
-\trts                                        | [$de55: rts] and return (to other context)
-
-"""
-        for j in range(i+1,i+21):
-            lines[j] = ""
-
-    if address == 0xde19:
-        # replace routine completely
-        lines[i-1] = """\tlea\tnative_stack-0x3000*4,a0   | lowest top stack is 35BE
-\tadd.l\td2,d2
-\tadd.l\td2,d2       | expand offsets * 4 to be more comfy
-\tlea     (-4,a0,d2.l),a1     | a1 = initial task SP, points at the entry longword
-\tmove.l  d1,(a1)             | entry point
-\tmove.l  a1,(4,a1)           | slot = that SP
-\tmoveq\t#0,d1
-\tmoveq\t#0,d2    | clear MSBs
-\trts
-
-"""
-        for j in range(i,i+8):
-            lines[j] = ""
-        line=""
-
-    elif address == 0xdea4:
-        # skip problematic auto-fixed sequence that doesn't get fixed properly
-        line = change_instruction("jra\tl_deb4",lines,i)
-    # game_specific
-    return line
-
-
-def remove_code_range(lines,i,address,start,end):
-    line = lines[i]
-    if address is not None:
-        if start <= address < end:
-            line = remove_instruction(lines,i)
-    return line
+def kill_code(lines,start_line,end_address):
+    rval = lines[start_line]
+    while True:
+        address = get_line_address(lines[start_line])
+        lines[start_line] = remove_instruction(lines,start_line)
+        if "|" not in lines[start_line]:
+            lines[start_line] = ""
+        if address == end_address:
+            break
+        start_line+=1
+    return rval
 
 def get_line_address(line):
     try:
@@ -239,167 +217,211 @@ def remove_continuing_lines(lines,i):
             break
 
 
+def check_stack_usage(lines,i):
+    line = lines[i]
+    if any(x in line for x in ("[alloc_locals]","[free_locals]","[local]","[local_no_irq]","[local_select]","[pushed_parameter]")):
+        for j in range(1,4):
+            if "ERROR" in lines[i-j] and " S " in lines[i-j]:
+               lines[i-j]=remove_error(lines[i-j],True)
 
 
-def get_original_instruction(line):
-    toks = line.split("| [")
-    if len(toks)==1:
-        return ""
-    inst = toks[1][7:].split("]")[0]
-    return inst
+    if "[manual_stack_push]" in line:
+        # native/target word D, or byte A,B stack mix goes crashy crashy
+        arg = line.split()[1].lower()
+        param = arg.split(",")[0]
+        if "[irq_stack_address]" in line:
+            inst = "GET_REG_ROM_ADDRESS"  # irq stack reloc hack in top ROM
+        else:
+            inst = "GET_REG_ADDRESS"
+
+        if param == "d0/d1":
+            line = "\tsubq.w\t#2,d5\n"+change_instruction(f"{inst}\t0,d5",lines,i) + "\tMAKE_D\n\tMOVE_W_FROM_REG\td1,a0\n"
+        else:
+            # native/target byte A/B stack mix goes crashy crashy
+            line = "\tsubq.w\t#1,d5\n" + change_instruction(f"{inst}\t0,d5",lines,i) + f"\tmove.b\t{param},(a0)\n"
+
+    elif "[manual_stack_pull]" in line:
+        # native/target word D, or byte A,B stack mix goes crashy crashy
+        arg = line.split()[1].lower()
+        param = arg.split(",")[1]
+        if "[irq_stack_address]" in line:
+            inst = "GET_REG_ROM_ADDRESS"  # irq stack reloc hack in top ROM
+        else:
+            inst = "GET_REG_ADDRESS"
+        line = change_instruction(f"{inst}\t0,d5",lines,i)
+        if param == "d0/d1":
+             line += "\taddq.w\t#2,d5\n\tMOVE_W_TO_REG\ta0,d1\n"
+        else:
+            # native/target byte A/B stack mix goes crashy crashy
+            line += f"\taddq.w\t#1,d5\n\tmove.b\t(a0),{param}\n"
+        line = f"\tPUSH_SR\n{line}\tPOP_SR\n"
+        if ",pc" in lines[i].lower():  # puls ...,pc
+            line += "\trts\n"
+    return line
+
+def handle_special_addresses(input_dict,store_to_video,rom_address,lines,i,cpu):
+    line = lines[i]
+
+    if "[address_pop_rts]" in line:
+        line = change_instruction("addq.w\t#4,sp",lines,i,False)  # leave RTS
 
 
-def remove_code(pattern,lines,i):
-    if pattern in lines[i]:
-        lines[i] = remove_instruction(lines,i)
-        remove_continuing_lines(lines,i)
-    return lines[i]
+    # pre-add video_address tag if we find a store instruction to an explicit 3000-3FFF address
+    if store_to_video.search(line):
+        line = line.rstrip() + " [video_address]\n"
+    # pre-add bank_address tag if we find a read instruction to an explicit 4000-5FFF address
+    if access_bank.search(line):
+        line = line.rstrip() + " [bank_address]\n"
+    if rom_address and rom_address.search(line):
+        line = line.rstrip() + " [rom_address]\n"
 
-def rebuild_lines(lines):
-    return "".join(lines).splitlines(True)
+    if "GET_ADDRESS" in line:
+        val = line.split()[1]
+        is_stb = ": stb" in line
 
-def swap_lines(lines,i,j):
-    lines[i],lines[j] = lines[j].rstrip()+ "| swapped\n",lines[i].rstrip()+ "| swapped\n"
-    return lines[i]
+        osd_call = input_dict.get(val)
+        if osd_call is not None:
+            if osd_call:
+                line = change_instruction(f"jbsr\tosd_{osd_call}",lines,i)
+                if is_stb:
+                    line = f"\texg\td0,d1\n{line}\texg\td0,d1\n"
+            else:
+                line = remove_instruction(lines,i)
+            lines[i+1] = remove_instruction(lines,i+1)
 
-def kill_code(lines,start_line,end_address):
-    rval = lines[start_line]
-    while True:
-        address = get_line_address(lines[start_line])
-        lines[start_line] = remove_instruction(lines,start_line)
-        if "|" not in lines[start_line]:
-            lines[start_line] = ""
-        if address == end_address:
-            break
-        start_line+=1
-    return rval
+    if "[unchecked_address" in line:
+        # give me the original instruction
+        line = line.replace("_ADDRESS","_UNCHECKED_ADDRESS")
+    elif "[rom_address" in line or (cpu==2 and "[local]" in line):
+        # for cpu2 only
+        # note: we're using a part of ROM for stack in IRQ to avoid conflicts
+        # which explains why all local tags redirect to ROM (except the ones
+        # from non-IRQ)
+        line = line.replace("_ADDRESS","_ROM_ADDRESS")
+    elif (cpu==2 and "[local_select]" in line):
+        # for cpu2 only
+        # note: we're using a part of ROM for stack in IRQ to avoid conflicts
+        # which explains why all local tags redirect to ROM (except the ones
+        # from non-IRQ)
+        line = line.replace("_ADDRESS","_ROM_RAM_SELECT_ADDRESS")
+    elif "[video_address" in line:
+        # give me the original instruction
+        line = line.replace("_ADDRESS","_VIDEO_ADDRESS")
+        # if it's a write, insert a "VIDEO_DIRTY" macro after the write
+        for j in range(i+1,len(lines)):
+            next_line = lines[j]
+            if "[...]" not in next_line:
+                break
+            if ",(a0)" in next_line or "clr" in next_line or "MOVE_W_FROM_REG" in next_line:
+                if any(x in next_line for x in ["address_word","MOVE_W_FROM_REG"]):
+                    lines[j] = next_line+"\tVIDEO_WORD_DIRTY | [...]\n"
+                else:
+                    lines[j] = next_line+"\tVIDEO_BYTE_DIRTY | [...]\n"
+                break
+    if "[bank_address" in line:
+        # give me the original instruction
+        line = line.replace("_ADDRESS","_BANK_ADDRESS")
 
-def subt(m):
-    tn = m.group(1)
-    rn = m.group(2)
-    offset = tn.split("_")[-1]
-    rval = f"""
-\t.ifndef\tRELEASE
-\tmove.w\t#0x{offset},d{rn}
-\t.endif
-\tlea\t{tn},a{rn}"""
-    return rval
+    if any(","+x in line for x in ("dp_sem_cpu1_06","dp_sem_cpu2_07","dp_sem_cpu_d2")):
+        toks = line.split()
+        if (toks[0] == "OP_W_ON_DP_ADDRESS") or (toks[0] == "OP_1_ON_DP_ADDRESS" and toks[1].startswith("clr")):
+            # write into semaphore variable: we need a sync point to try to switch to other cpu
+            line += "\tjbsr\tosd_yield   | sync after semaphore write\n"
 
-equates = []
-global_symbols = []
-equates_re = re.compile("(\w+)\s*=\s*(\$?\w+)")
-this_dir = pathlib.Path(__file__).absolute().parent
+    return line
 
-source_dir = this_dir / "../src"
+def handle_semwait(cpu,lines,i):
+    line = lines[i]
+    if "[semwait]" in line:
+        # sync point between 2 irqs, if branches, means infinite loop
+        toks = line.split()
+        label = toks[1]
+        lines.append(f"""
+wait_{label}:
+\tjbsr\tosd_yield
+\tjra\t{label}
 
+""")
+        line = line.replace(label,f"wait_{label}")
+    return line
+##def handle_semwait(cpu,lines,i):
+##    line = lines[i]
+##    if "[semwait]" in line:
+##        line = remove_instruction(lines,i)
+##    return line
 
+def doit(cpu):
+    global_symbols = []
+    # game_specific: replace or remove I/O addresses
+    input_dict = {
+    "watchdog_8000":"",
+    "cus115_clear_6e00":"",
+    "cus115_63701x_0_6000":"play_voice_0",
+    "cus115_63701x_1_6200":"select_voice_0",
+    "cus115_63701x_2_6400":"play_voice_1",
+    "cus115_63701x_3_6600":"select_voice_1",
+    "cus115_clear_6c00":"",
+    "cus115_unused_6a00":"",
+    "irq_ack_8400":"",
+    "scroll0_xhi_9000":"set_scroll_0",
+    "scroll1_xhi_9004":"set_scroll_1",
+    "scroll2_xhi_9400":"set_scroll_2",
+    "scroll3_xhi_9404":"set_scroll_3",
+    "backcolor_a000":"set_back_color",
+    "cus115_rombank_6800":"set_cpu1_bank",
+    "tilebank_select_8800":"set_tilebank_8800",
+    "tilebank_select_8c00":"set_tilebank_8c00",
+    "sprite_latch_5ff2":"latch_sprites",
+    } if cpu==1 else  {
+    "watchdog_8000":"",
+    "sprite_latch_1ff2":"latch_sprites",
+    "irq_ack_8800":"",
+    "bank2_select_d803":"set_cpu2_bank",
+    }
+    sc = sc_cpu1 if cpu==1 else sc_cpu2
+    store_to_video = r"GET_ADDRESS\s+0x[0-3]\w\w\w" if cpu==1 else r"GET_ADDRESS\s+0x[2-5]\w\w\w"
+    store_to_video = re.compile(store_to_video,flags=re.I)
+    rom_address = None if cpu==1 else re.compile("GET_ADDRESS\s+0x[89A-F]\w\w\w",flags=re.I)
 
-# various dirty but at least automatic patches applying on the converted code
-with open(source_dir / "conv.s") as f:
-    lines = list(f)
+    game_specific = game_specific_cpu1 if cpu==1 else game_specific_cpu2
+    # various dirty but at least automatic patches applying on the converted code
+    with open(source_dir / f"conv_cpu{cpu}.s") as f:
+        lines = list(f)
 
     for i,line in enumerate(lines):
-        m = equates_re.match(line)
-        if m:
-            equates.append(line)
-            line = ""
-
-
-##        elif "review stray daa" in line:
-##            line = """\tCLR_XC_FLAGS
-##\tmove.b\t(a0),d6
-##\tabcd\td6,d0
-##"""
         address = get_line_address(line)
 
+        lines[i] = handle_semwait(cpu,lines,i)
 
-        if "[return]" in line:
-            if "MAKE_" in line:
-                line = ""
-            else:
-                line = change_instruction("rts",lines,i)
-
-        elif "[nop]" in line:
-            line = remove_instruction(lines,i)
-
-        elif "[push_function]" in line:
-            toks = line.split()
-            line = remove_instruction(lines,i)
-            pa = toks[1].strip("#")
-            lines[i+1] = change_instruction(f"pea\t{pa}",lines,i+1)
-        elif "[breakpoint]" in line and address:
-            line = f'\tBREAKPOINT "{address:04x}"\n{line}'
-
-        elif "[cc_ok]" in line:
-            if "rts" in line and "ret]" not in line: # conditional return
-                lines[i-1] = remove_error(lines[i-1],True)
-            else:
-                lines[i+1] = remove_error(lines[i+1],True)
-
-
-        line = process_jump_table(line)
-
-
-        # pre-add video_address tag if we find a store instruction to an explicit 3000-3FFF address
-        m = store_to_video.search(line)
-        if m:
-            g = m.group(1)
-            okay = True
-            if g.startswith("0x"):
-                target_address = int(g,16)  # not used
-                if "ix," not in line and "iy," not in line:
-                    line = line.rstrip() + " [video_address]\n"
-
-        if access_bank.search(line):
-            line = line.rstrip() + " [bank_address]\n"
-
-        if "[bank_address" in line:
-            # give me the original instruction
-            line = line.replace("_ADDRESS","_BANK_ADDRESS")
-
-        if "[video_address" in line or "[unchecked_address" in line:
-            # give me the original instruction
-            line = line.replace("_ADDRESS","_UNCHECKED_ADDRESS")
-            if "MAKE" in line:
-                line = re.sub(r"(MAKE_AR)",r"\1_UNCHECKED",line)
-                line = re.sub(r"(MAKE_[HDB]\w)",r"\1_UNCHECKED",line)
-            elif "MAKE" in lines[i-1] and "UNCHECKED" not in lines[i-1]:
-                lines[i-1] = re.sub(r"(MAKE_AR)",r"\1_UNCHECKED",lines[i-1])
-                lines[i-1] = re.sub(r"(MAKE_[HDB]\w)",r"\1_UNCHECKED",lines[i-1])
-
-##                if "ldir" in line:   #z80 only
-##                    line = line.replace("ldir","ldir_video" if "[video_address" in line else "ldir_unchecked")
-            if "[video_address" in line:
-                # give me the original instruction
-
-                # if it's a write, insert a "VIDEO_DIRTY" macro after the write
-                for j in range(i+1,len(lines)):
-                    next_line = lines[j]
-                    if "[...]" not in next_line:
-                        break
-                    if ",(a0)" in next_line or "clr" in next_line or "MOVE_W_FROM_REG" in next_line:
-                        if any(x in next_line for x in ["address_word","MOVE_W_FROM_REG"]):
-                            lines[j] = next_line+"\tVIDEO_WORD_DIRTY | [...]\n"
-                        else:
-                            lines[j] = next_line+"\tVIDEO_BYTE_DIRTY | [...]\n"
-                        break
-        if "[pop_stack]" in line:
-            line = change_instruction("addq\t#4,sp",lines,i)
-
-        line = re.sub("#(i[xy][hl])",r"\1",line)
-
+        line = handle_special_addresses(input_dict,store_to_video,rom_address,lines,i,cpu)
+        lines[i] = line
+        line = check_stack_usage(lines,i)
         ###############################################
         # game_specific
+        line = process_jump_table(line)
         lines[i] = line
+
         line = game_specific(address,lines,i)
 
+    ##    if "addx mix" in line:
+    ##        # errors have been fixed
+    ##        line = ""
 
-        ###############################################
-        if address in remove_error_in_prev_line:
+
+    ##    if any(x in line for x in ( "check explicit S usage",)):
+    ##        line = remove_error(line,ignore_missing=True)
+        if "[breakpoint]" in line:
+            address = get_line_address(line)
+            line = f'\tBREAKPOINT  "{address:04x}"\n'+line
+
+        if address in sc.remove_error_in_prev_line:
             lines[i-1] = remove_error(lines[i-1].strip()+f" ({address:04x})")
-        if address in remove_error_in_next_line:
+        if address in sc.remove_error_in_next_line:
             lines[i+1] = remove_error(lines[i+1].strip()+f" ({address:04x})")
-        if address in line_to_pull_cc_protect:
+        if address in sc.line_to_push_cc_protect:
+            # protect the sub instructions
+            line = "\tPUSH_SR\n"+line
+        if address in sc.line_to_pull_cc_protect:
             # protect the sub instructions if any
             for j in range(i+1,len(lines)):
                 if not "[...]" in lines[j]:
@@ -409,69 +431,64 @@ with open(source_dir / "conv.s") as f:
             if j-1==i:
                 line = lines[i]
 
-        if address in line_to_push_cc_protect:
-            # protect the sub instructions
-            line = "\tPUSH_SR\n"+line
-        if address in line_to_pull_cc_prev_protect:
-            # protect the sub instructions
-            line = "\tPOP_SR\n"+line
-
-        if "GET_ADDRESS" in line:
-            val = line.split()[1].split(",")[0]
-            osd_call = input_dict.get(val)
-            if osd_call is not None:
-
-                if osd_call:
-                    clear =  "clr" in line.split()
-                    if isinstance(osd_call,list):
-
-                        # choose depending on read/write
-                        if clear:
-                            osd_call = osd_call[1]   # write
-                        elif "a,(" in line:
-                            osd_call = osd_call[1]   # write
-                        else:
-                            osd_call = osd_call[0]   # read
-                    if osd_call:
-
-                        line = change_instruction(f"jbsr\tosd_{osd_call}",lines,i)
-                        if clear:
-                            line = f"""\tmove.w\td0,-(a7)
-\tmoveq\t#0,d0
-{line}\tmove.w\t(a7)+,d0
-"""
-                    else:
-                        line = remove_instruction(lines,i)
-                else:
-                    line = remove_instruction(lines,i)
-                lines[i+1] = remove_instruction(lines,i+1)
-
         if "[global]" in line:
             label = line.split(":")[0]
             global_symbols.append(label)
+            line = f"{label}:\n"
+
+        m = re.match("(\w+)\s*=\s*(\w+)",line)
+        if m:
+            equates.append(line)
 
         lines[i] = line
 
-    # remove duplicate VIDEO_BYTE_DIRTY
-    lines = rebuild_lines(lines)
-    new_lines = []
-    prev_line = ""
-    for line in lines:
-        if "VIDEO_BYTE_DIRTY" in line and "VIDEO_BYTE_DIRTY" in prev_line:
-            pass
-        else:
-            new_lines.append(line)
-        prev_line = line
+    with open(source_dir / f"cpu{cpu}_8000.68k","w") as fw:
+        # game_specific: fill global symbols
+        fw.write(f"""\t.include "cpu{cpu}_data.inc"
+    """)
+        for g in global_symbols:
+            fw.write(f"\t.global\t{g}\n")
 
-with open(source_dir / "data.inc","w") as fw:
-    fw.writelines(equates)
+        fw.write("\n")
 
-with open(source_dir / f"{gamename}.68k","w") as fw:
 
-    fw.write(f"""\t.include "data.inc"
+        fw.writelines(lines)
+
+        if cpu==1:
+            # add some code
+            fw.write("""
+set_level_context:
+    move.l  d0,-(a7)
+    OP_R_ON_DP_ADDRESS    move,starting_area_c5,d0
+    jbsr    osd_set_context
+    move.l  (a7)+,d0
+    rts
+set_intermission_context:
+    move.l  d0,-(a7)
+    moveq   #0,d0
+    jbsr    osd_set_context
+    move.l  (a7)+,d0
+    rts
+set_end_context:
+    move.l  d0,-(a7)
+    OP_R_ON_DP_ADDRESS    move,starting_area_c5,d0
+    cmp.b   #0x10,d0    | only loads if end of game (level 10 BCD)
+    jne     0f
+    moveq   #0,d0
+    jbsr    osd_set_context
+0:
+    move.l  (a7)+,d0
+    rts
+set_level1_context:
+    move.l  d0,-(a7)
+    moveq   #1,d0
+    jbsr    osd_set_context
+    move.l  (a7)+,d0
+    rts
 """)
-    for g in global_symbols:
-        fw.write(f"\t.global\t{g}\n")
-    fw.write("l_0000:\n\trts\n")
 
-    fw.writelines(new_lines)
+    with open(source_dir / f"cpu{cpu}_data.inc","w") as fw:
+        fw.writelines(equates)
+
+doit(cpu=1)
+doit(cpu=2)
