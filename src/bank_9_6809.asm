@@ -11,7 +11,7 @@
 6018: 12 C4 0C    LDA    <$0C
 601B: 9C          ASLA
 601C: 42 63 05    LDX    #jump_table_6305
-601F: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]	
+601F: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=5]
 6021: 40 54 76    LDD    #$5476
 6024: 3A 07 3D 80 STA    $3D80
 6028: 3B 07 3F 00 STB    $3F00
@@ -194,3 +194,9 @@
 61DF: 4C 5F F8    CMPX   #$5FF8
 61E2: 72 F9       BCS    $61DD
 61E4: 8F          RTS
+jump_table_6305:
+	dc.w	$6021	; $6305
+	dc.w	$604a	; $6307
+	dc.w	$6064	; $6309
+	dc.w	$608a	; $630b
+	dc.w	$60d8	; $630d

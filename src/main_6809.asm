@@ -356,8 +356,8 @@ current_bank_ba = $ba
 831C: 9C          ASLA
 831D: 62 E3       BCC    $8302
 831F: 60 F5       BRA    $8316
-8321: 42 EF 4A    LDX    #$EF4A
-8324: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+8321: 42 EF 4A    LDX    #jump_table_ef4a
+8324: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=15]
 8326: 12 07 3F 88 LDA    watchdog_3f88
 832A: 80          CLRA
 832B: 42 04 40    LDX    #$0440
@@ -636,7 +636,7 @@ current_bank_ba = $ba
 85CF: 12 C4 06    LDA    <$06
 85D2: 9C          ASLA
 85D3: 42 F3 49    LDX    #jump_table_f349
-85D6: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=256]
+85D6: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=42]
 85D8: 10 83       LDA    #$83
 85DA: 3A C4 BA    STA    <current_bank_ba
 85DD: 39 C4 BA    SETLN  <current_bank_ba
@@ -973,8 +973,8 @@ current_bank_ba = $ba
 8923: 8F          RTS
 8924: 12 C4 09    LDA    <$09
 8927: 9C          ASLA
-8928: 42 F3 53    LDX    #$F353
-892B: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+8928: 42 F3 53    LDX    #jump_table_f353
+892B: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=37]
 892D: 42 00 00    LDX    #$0000
 8930: 40 00 00    LDD    #$0000
 8933: 58 21       STD    ,X++
@@ -1021,7 +1021,7 @@ current_bank_ba = $ba
 899D: 12 C4 09    LDA    <$09
 89A0: 9C          ASLA
 89A1: 42 F3 59    LDX    #jump_table_f359
-89A4: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=256]
+89A4: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=34]
 89A6: 12 C4 1D    LDA    <$1D
 89A9: 73 0F       BEQ    $89BA
 89AB: 12 C4 2D    LDA    <$2D
@@ -1177,8 +1177,8 @@ current_bank_ba = $ba
 8B44: 8F          RTS
 8B45: 12 C4 09    LDA    <$09
 8B48: 9C          ASLA
-8B49: 42 F3 6B    LDX    #jump_table_f36B
-8B4C: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=256]
+8B49: 42 F3 6B    LDX    #jump_table_f36b
+8B4C: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=25]
 8B4E: 12 C4 1D    LDA    <$1D
 8B51: 63 0D       BNE    $8B60
 8B53: 12 C4 00    LDA    <$00
@@ -1293,7 +1293,7 @@ current_bank_ba = $ba
 8C7F: 12 C4 09    LDA    <$09
 8C82: 9C          ASLA
 8C83: 42 F3 73    LDX    #jump_table_f373
-8C86: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=256]
+8C86: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=21]
 8C88: AB FE C3    LBSR   $8B4E
 8C8B: 68 21 7B    LBRA   $AE09
 8C8E: 40 00 00    LDD    #$0000
@@ -1551,8 +1551,8 @@ current_bank_ba = $ba
 8F28: 73 09       BEQ    $8F33
 8F2A: 12 C4 D4    LDA    <$D4
 8F2D: 9C          ASLA
-8F2E: 42 F3 89    LDX    #$F389
-8F31: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+8F2E: 42 F3 89    LDX    #jump_table_f389
+8F31: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=10]
 8F33: 12 C4 D4    LDA    <$D4
 8F36: 34 08       CMPA   #$08
 8F38: 73 03       BEQ    $8F3D
@@ -1843,8 +1843,8 @@ current_bank_ba = $ba
 91FC: 8F          RTS
 91FD: 12 C4 09    LDA    <$09
 9200: 9C          ASLA
-9201: 42 F3 AF    LDX    #$F3AF
-9204: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+9201: 42 F3 AF    LDX    #jump_table_f3af
+9204: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=15]
 9206: 12 C4 3D    LDA    <$3D
 9209: 63 40       BNE    $924B
 920B: 13 C4 3B    LDB    <$3B
@@ -2104,8 +2104,8 @@ current_bank_ba = $ba
 94C4: 42 5C D8    LDX    #$5CD8
 94C7: 12 C4 0F    LDA    <$0F
 94CA: 9C          ASLA
-94CB: 46 F3 C1    LDU    #$F3C1
-94CE: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+94CB: 46 F3 C1    LDU    #jump_table_f3c1
+94CE: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=6]
 94D0: 12 C4 3D    LDA    <$3D
 94D3: 63 03       BNE    $94D8
 94D5: AB 56 64    LBSR   $EB3C
@@ -2517,8 +2517,8 @@ current_bank_ba = $ba
 98D3: 82 07 16 4A CLR    $164A
 98D7: 12 07 16 4A LDA    $164A
 98DB: 9C          ASLA
-98DC: 42 F4 78    LDX    #$F478
-98DF: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+98DC: 42 F4 78    LDX    #jump_table_f478
+98DF: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=30]
 98E1: 10 04       LDA    #$04
 98E3: 3A C4 AA    STA    <$AA
 98E6: 42 05 82    LDX    #$0582
@@ -2632,11 +2632,11 @@ current_bank_ba = $ba
 9A06: 40 00 01    LDD    #$0001
 9A09: 58 07 18 F6 STD    $18F6
 9A0D: AB FF CA    LBSR   $99DA
-9A10: 46 F4 80    LDU    #$F480
+9A10: 46 F4 80    LDU    #jump_table_f480
 9A13: 12 C4 D4    LDA    <$D4
 9A16: 8C          DECA
 9A17: 9C          ASLA
-9A18: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+9A18: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=26]
 9A1A: 41 07 16 22 LDD    $1622
 9A1E: 55 07 16 40 ADDD   $1640
 9A22: 75 07       BMI    $9A2B
@@ -2696,8 +2696,8 @@ current_bank_ba = $ba
 9ABE: 82 07 16 3B CLR    $163B
 9AC2: 12 07 16 5A LDA    $165A
 9AC6: 9C          ASLA
-9AC7: 42 F5 32    LDX    #$F532
-9ACA: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+9AC7: 42 F5 32    LDX    #jump_table_f532
+9ACA: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=43]
 9ACC: 12 07 16 3A LDA    $163A
 9AD0: 73 03       BEQ    $9AD5
 9AD2: 68 FF BC    LBRA   $9A91
@@ -2868,8 +2868,8 @@ current_bank_ba = $ba
 9CBE: AB FE F5    LBSR   $9BB6
 9CC1: 12 07 16 5B LDA    $165B
 9CC5: 9C          ASLA
-9CC6: 46 F5 92    LDU    #$F592
-9CC9: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+9CC6: 46 F5 92    LDU    #jump_table_f592
+9CC9: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=5]
 9CCB: 8B 07 16 5B INC    $165B
 9CCF: 8B 07 16 5A INC    $165A
 9CD3: 68 00 5C    LBRA   $9D32
@@ -2909,9 +2909,9 @@ current_bank_ba = $ba
 9D3E: AB FD 5C    LBSR   $9A9D
 9D41: 12 07 16 4E LDA    $164E
 9D45: 13 07 16 4D LDB    $164D
-9D49: 42 F5 54    LDX    #$F554
+9D49: 42 F5 54    LDX    #jump_table_f554
 9D4C: 9D          ASLB
-9D4D: A8 A9       JMP    [B,X]	; [indirect_jump] [nb_entries=256]		
+9D4D: A8 A9       JMP    [B,X]	; [indirect_jump] [nb_entries=26]
 9D4F: 10 3F       LDA    #$3F
 9D51: 3A 07 16 4E STA    $164E
 9D55: 10 02       LDA    #$02
@@ -2925,7 +2925,7 @@ current_bank_ba = $ba
 9D6C: 62 06       BCC    $9D74
 9D6E: 9C          ASLA
 9D6F: 42 F5 78    LDX    #jump_table_f578
-9D72: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=256]
+9D72: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=8]
 9D74: 82 07 16 3B CLR    $163B
 9D78: 8E 07 16 4E DEC    $164E
 9D7C: 62 06       BCC    $9D84
@@ -2958,7 +2958,7 @@ current_bank_ba = $ba
 9DD1: 12 07 18 B0 LDA    $18B0
 9DD5: 9C          ASLA
 9DD6: 46 F5 5C    LDU    #jump_table_f55c
-9DD9: A8 D8       JMP    [A,U]		; [indirect_jump] [nb_entries=256]		
+9DD9: A8 D8       JMP    [A,U]		; [indirect_jump] [nb_entries=22]
 9DDB: 12 07 16 37 LDA    $1637
 9DDF: 7B FF EF    LBEQ   $9DD1
 9DE2: 12 07 16 3A LDA    $163A
@@ -2998,7 +2998,7 @@ current_bank_ba = $ba
 9E42: 12 07 16 5A LDA    $165A
 9E46: 46 F5 62    LDU    #jump_table_f562
 9E49: 9C          ASLA
-9E4A: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+9E4A: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=19]
 9E4C: 12 07 16 4D LDA    $164D
 9E50: 63 EF       BNE    $9E41
 9E52: 8B 07 16 5A INC    $165A
@@ -3091,7 +3091,7 @@ current_bank_ba = $ba
 9F4F: 12 54 17    LDA    #$17,U
 9F52: 44 F3 F9    LDY    #jump_table_f3f9
 9F55: 9C          ASLA
-9F56: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
+9F56: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=11]
 9F58: 12 54 35    LDA    #$35,U
 9F5B: 63 23       BNE    $9F80
 9F5D: 82 C4 DF    CLR    <$DF
@@ -3411,7 +3411,7 @@ A294: 8F          RTS
 A295: 12 07 16 5A LDA    $165A
 A299: 9C          ASLA
 A29A: 46 F4 94    LDU    #jump_table_f494
-A29D: A9 D8       JSR    [A,U]	; [indirect_jump] [nb_entries=256]
+A29D: A9 D8       JSR    [A,U]	; [indirect_jump] [nb_entries=16]
 A29F: 41 07 05 52 LDD    $0552
 A2A3: 58 07 05 57 STD    $0557
 A2A7: 8F          RTS
@@ -3995,7 +3995,7 @@ A956: 58 07 18 F6 STD    $18F6
 A95A: 12 C4 D4    LDA    <$D4
 A95D: 46 F6 55    LDU    #jump_table_f655
 A960: 9C          ASLA
-A961: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+A961: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=0]
 A963: 41 07 18 F6 LDD    $18F6
 A967: 58 C4 AF    STD    <$AF
 A96A: AB EF 74    LBSR   $98E1
@@ -4215,8 +4215,8 @@ AC05: AB 3F 1B    LBSR   $EB23
 AC08: 82 07 16 3A CLR    $163A
 AC0C: 12 C4 D4    LDA    <$D4
 AC0F: 9C          ASLA
-AC10: 46 F4 7E    LDU    #jump_table_f47E
-AC13: A9 D8       JSR    [A,U]	; [indirect_jump] [nb_entries=256]
+AC10: 46 F4 7E    LDU    #jump_table_f47e
+AC13: A9 D8       JSR    [A,U]	; [indirect_jump] [nb_entries=27]
 AC15: 10 01       LDA    #$01
 AC17: 3A 07 16 3A STA    $163A
 AC1B: 8F          RTS
@@ -4454,7 +4454,7 @@ AE61: 73 07       BEQ    $AE6A
 AE63: 8C          DECA
 AE64: 9C          ASLA
 AE65: 42 F6 93    LDX    #jump_table_f693
-AE68: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+AE68: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=9]
 AE6A: 8F          RTS
 AE6B: 42 78 D4    LDX    #$78D4
 AE6E: 46 03 FC    LDU    #$03FC
@@ -4766,12 +4766,12 @@ B180: 8F          RTS
 B181: 12 C4 D4    LDA    <$D4
 B184: 46 F6 E7    LDU    #jump_table_f6e7
 B187: 9C          ASLA
-B188: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+B188: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=38]
 B18A: 43 07 16 2E LDX    $162E
 B18E: 12 24 17    LDA    #$17,X
 B191: 9C          ASLA
 B192: 46 F6 C7    LDU    #jump_table_f6c7
-B195: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+B195: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=54]
 B197: 47 24 19    LDU    #$19,X
 B19A: 73 09       BEQ    $B1A5
 B19C: AB 23 1F    LBSR   $D4BE
@@ -4824,7 +4824,7 @@ B20F: 12 C4 AA    LDA    <$AA
 B212: 73 FA       BEQ    $B20E
 B214: 46 F7 E7    LDU    #jump_table_f7e7
 B217: 9C          ASLA
-B218: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+B218: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=13]
 B21A: AB 13 F8    LBSR   $C615
 B21D: AB 0C 33    LBSR   $BE53
 B220: 12 07 16 4E LDA    $164E
@@ -4875,9 +4875,9 @@ B296: AB 22 25    LBSR   $D4BE
 B299: 40 00 00    LDD    #$0000
 B29C: 58 24 19    STD    #$19,X
 B29F: 12 07 18 AB LDA    $18AB
-B2A3: 44 F6 D5    LDY    #$F6D5
+B2A3: 44 F6 D5    LDY    #jump_table_f6d5
 B2A6: 9C          ASLA
-B2A7: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
+B2A7: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=47]
 B2A9: 41 24 08    LDD    #$08,X
 B2AC: 4A 00 A0    CMPD   #$00A0
 B2AF: 6A FD 94    LBCC   $B046
@@ -4921,10 +4921,10 @@ B315: 3A 24 3C    STA    #$3C,X
 B318: 68 0B 46    LBRA   $BE61
 B31B: 8F          RTS
 B31C: 43 07 16 2E LDX    $162E
-B320: 44 F6 DF    LDY    #$F6DF
+B320: 44 F6 DF    LDY    #jump_table_f6df
 B323: 12 24 17    LDA    #$17,X
 B326: 9C          ASLA
-B327: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
+B327: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=42]
 B329: 8B 24 17    INC    #$17,X
 B32C: 41 24 0E    LDD    #$0E,X
 B32F: 34 65       CMPA   #$65
@@ -4963,11 +4963,11 @@ B384: 3A 54 17    STA    #$17,U
 B387: 8B 07 18 AB INC    $18AB
 B38B: 8F          RTS
 B38C: 43 07 06 2E LDX    $062E
-B390: 44 F6 FB    LDY    #$F6FB
+B390: 44 F6 FB    LDY    #jump_table_f6fb
 B393: 12 24 08    LDA    #$08,X
 B396: 8C          DECA
 B397: 9C          ASLA
-B398: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
+B398: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=28]
 B39A: 46 5C 18    LDU    #$5C18
 B39D: 12 07 16 30 LDA    $1630
 B3A1: 8C          DECA
@@ -5010,8 +5010,8 @@ B3EF: 6B 00 65    LBNE   $B457
 B3F2: AB FF A5    LBSR   $B39A
 B3F5: 12 24 07    LDA    #$07,X
 B3F8: 9C          ASLA
-B3F9: 44 F7 05    LDY    #$F705
-B3FC: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
+B3F9: 44 F7 05    LDY    #jump_table_f705
+B3FC: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=23]
 B3FE: 0A 54 08    LEAU   #$08,U
 B401: AB FF C7    LBSR   $B3CB
 B404: AB 00 5F    LBSR   $B466
@@ -5354,8 +5354,8 @@ B751: 43 07 16 2E LDX    $162E
 B755: 12 24 35    LDA    #$35,X
 B758: 89          INCA
 B759: 9C          ASLA
-B75A: 46 F7 C1    LDU    #$F7C1
-B75D: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+B75A: 46 F7 C1    LDU    #jump_table_f7c1
+B75D: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=32]
 B75F: 46 0A 00    LDU    #$0A00
 B762: 12 54 00    LDA    #$00,U
 B765: 63 4D       BNE    $B7B4
@@ -5615,8 +5615,8 @@ B9EC: 73 15       BEQ    $BA03
 B9EE: 8F          RTS
 B9EF: 12 24 20    LDA    #$20,X
 B9F2: 9C          ASLA
-B9F3: 46 F7 C7    LDU    #$F7C7
-B9F6: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+B9F3: 46 F7 C7    LDU    #jump_table_f7c7
+B9F6: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=29]
 B9F8: 8E 24 20    DEC    #$20,X
 B9FB: 12 24 36    LDA    #$36,X
 B9FE: 73 03       BEQ    $BA03
@@ -5630,8 +5630,8 @@ BA11: 82 24 25    CLR    #$25,X
 BA14: 82 24 38    CLR    #$38,X
 BA17: 12 24 21    LDA    #$21,X
 BA1A: 9C          ASLA
-BA1B: 46 F7 BB    LDU    #$F7BB
-BA1E: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+BA1B: 46 F7 BB    LDU    #jump_table_f7bb
+BA1E: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=35]
 BA20: 8F          RTS
 BA21: 13 24 38    LDB    #$38,X
 BA24: 35 0E       CMPB   #$0E
@@ -5696,15 +5696,15 @@ BAB7: 93          LSRA
 BAB8: 24 07       ANDA   #$07
 BABA: 73 0A       BEQ    $BAC6
 BABC: AB FF 62    LBSR   $BA21
-BABF: 42 F7 0D    LDX    #$F70D
+BABF: 42 F7 0D    LDX    #jump_table_f70d
 BAC2: 8C          DECA
 BAC3: 9C          ASLA
-BAC4: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+BAC4: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=19]
 BAC6: 12 07 16 28 LDA    $1628
 BACA: 24 0F       ANDA   #$0F
-BACC: 42 F7 E7    LDX    #$F7E7
+BACC: 42 F7 E7    LDX    #jump_table_f7e7
 BACF: 9C          ASLA
-BAD0: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+BAD0: A8 A8       JMP    [A,X]	; [indirect_jump]		
 BAD2: 12 54 33    LDA    #$33,U
 BAD5: 34 04       CMPA   #$04
 BAD7: 72 03       BCS    $BADC
@@ -5741,8 +5741,8 @@ BB20: 34 14       CMPA   #$14
 BB22: 73 F1       BEQ    $BB15
 BB24: 12 24 38    LDA    #$38,X
 BB27: 9C          ASLA
-BB28: 44 F8 2F    LDY    #$F82F
-BB2B: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
+BB28: 44 F8 2F    LDY    #jump_table_f82f
+BB2B: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=23]
 BB2D: 80          CLRA
 BB2E: 81          CLRB
 BB2F: 58 24 2A    STD    #$2A,X
@@ -5953,10 +5953,10 @@ BD2C: 34 12       CMPA   #$12
 BD2E: 72 19       BCS    $BD49
 BD30: 34 15       CMPA   #$15
 BD32: 61 15       BHI    $BD49
-BD34: 46 F6 B9    LDU    #$F6B9
+BD34: 46 F6 B9    LDU    #jump_table_f6b9
 BD37: 1C 12       SUBA   #$12
 BD39: 9C          ASLA
-BD3A: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+BD3A: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=61]
 BD3C: AB 2D 76    LBSR   $EAB5
 BD3F: 60 08       BRA    $BD49
 BD41: AB 2D 53    LBSR   $EA97
@@ -6119,14 +6119,14 @@ BECD: 93          LSRA
 BECE: 93          LSRA
 BECF: 24 03       ANDA   #$03
 BED1: 9C          ASLA
-BED2: 46 F7 D7    LDU    #$F7D7
-BED5: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+BED2: 46 F7 D7    LDU    #jump_table_f7d7
+BED5: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=21]
 BED7: 47 07 16 2E LDU    $162E
 BEDB: 12 54 18    LDA    #$18,U
 BEDE: 73 06       BEQ    $BEE6
-BEE0: 44 F6 BF    LDY    #$F6BF
+BEE0: 44 F6 BF    LDY    #jump_table_f6bf
 BEE3: 9C          ASLA
-BEE4: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
+BEE4: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=58]
 BEE6: 12 54 22    LDA    #$22,U
 BEE9: 34 01       CMPA   #$01
 BEEB: 63 16       BNE    $BF03
@@ -6156,8 +6156,8 @@ BF23: 93          LSRA
 BF24: 93          LSRA
 BF25: 24 03       ANDA   #$03
 BF27: 9C          ASLA
-BF28: 46 F7 DF    LDU    #$F7DF
-BF2B: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+BF28: 46 F7 DF    LDU    #jump_table_f7df
+BF2B: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=17]
 BF2D: 47 07 16 2E LDU    $162E
 BF31: 12 54 22    LDA    #$22,U
 BF34: 34 02       CMPA   #$02
@@ -6191,8 +6191,8 @@ BF78: 3A 24 21    STA    #$21,X
 BF7B: 12 07 16 46 LDA    $1646
 BF7F: 24 03       ANDA   #$03
 BF81: 9C          ASLA
-BF82: 46 F7 B3    LDU    #$F7B3
-BF85: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+BF82: 46 F7 B3    LDU    #jump_table_f7b3
+BF85: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=39]
 BF87: 40 FF 00    LDD    #$FF00
 BF8A: 58 24 0B    STD    #$0B,X
 BF8D: AB FE CA    LBSR   $BE5A
@@ -7095,9 +7095,9 @@ C87F: 8F          RTS
 C880: 12 24 3B    LDA    #$3B,X
 C883: 75 0A       BMI    $C88F
 C885: 8B 07 16 31 INC    $1631
-C889: 46 F8 0F    LDU    #$F80F
+C889: 46 F8 0F    LDU    #jump_table_f80f
 C88C: 9C          ASLA
-C88D: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+C88D: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=8]
 C88F: 8F          RTS
 C890: 82 24 3B    CLR    #$3B,X
 C893: 5B 07 18 FC STU    $18FC
@@ -7267,9 +7267,9 @@ CA52: 24 01       ANDA   #$01
 CA54: 63 04       BNE    $CA5A
 CA56: 8B 07 16 31 INC    $1631
 CA5A: 8F          RTS
-CA5B: 46 F8 25    LDU    #$F825
+CA5B: 46 F8 25    LDU    #jump_table_f825
 CA5E: 9C          ASLA
-CA5F: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+CA5F: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=0]
 CA61: 12 07 16 4D LDA    $164D
 CA65: 8C          DECA
 CA66: 63 03       BNE    $CA6B
@@ -7387,16 +7387,16 @@ CB7C: 12 C4 D4    LDA    <$D4
 CB7F: 34 09       CMPA   #$09
 CB81: 73 F8       BEQ    $CB7B
 CB83: 9C          ASLA
-CB84: 42 FB 77    LDX    #$FB77
-CB87: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+CB84: 42 FB 77    LDX    #jump_table_fb77
+CB87: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=0]
 CB89: 12 07 18 A8 LDA    $18A8
 CB8D: 9C          ASLA
-CB8E: 46 FB B9    LDU    #$FBB9
-CB91: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+CB8E: 46 FB B9    LDU    #jump_table_fbb9
+CB91: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=10]
 CB93: 12 07 18 A8 LDA    $18A8
 CB97: 9C          ASLA
-CB98: 46 FB C1    LDU    #$FBC1
-CB9B: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+CB98: 46 FB C1    LDU    #jump_table_fbc1
+CB9B: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=6]
 CB9D: 46 0D 00    LDU    #$0D00
 CBA0: 41 54 12    LDD    #$12,U
 CBA3: 63 07       BNE    $CBAC
@@ -7606,8 +7606,8 @@ CDB6: 58 C4 AD    STD    <$AD
 CDB9: 60 C8       BRA    $CD83
 CDBB: 12 07 18 A8 LDA    $18A8
 CDBF: 9C          ASLA
-CDC0: 46 FB A1    LDU    #$FBA1
-CDC3: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+CDC0: 46 FB A1    LDU    #jump_table_fba1
+CDC3: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=22]
 CDC5: 40 76 00    LDD    #$7600
 CDC8: 58 C4 B8    STD    <$B8
 CDCB: 46 0B C0    LDU    #$0BC0
@@ -7838,8 +7838,8 @@ D02D: 3A 24 02    STA    #$02,X
 D030: 8F          RTS
 D031: 12 07 18 A8 LDA    $18A8
 D035: 9C          ASLA
-D036: 46 FB 89    LDU    #$FB89
-D039: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+D036: 46 FB 89    LDU    #jump_table_fb89
+D039: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=34]
 D03B: 41 07 05 52 LDD    $0552
 D03F: 4A 00 D0    CMPD   #$00D0
 D042: 72 35       BCS    $D079
@@ -8055,8 +8055,8 @@ D278: 3A 54 3C    STA    #$3C,U
 D27B: 68 18 14    LBRA   $EA92
 D27E: 12 07 18 A8 LDA    $18A8
 D282: 9C          ASLA
-D283: 46 FB 9B    LDU    #$FB9B
-D286: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+D283: 46 FB 9B    LDU    #jump_table_fb9b
+D286: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=25]
 D288: 8B 07 18 A8 INC    $18A8
 D28C: 82 07 18 A9 CLR    $18A9
 D290: 8F          RTS
@@ -8071,8 +8071,8 @@ D2A5: 3A 24 0B    STA    #$0B,X
 D2A8: 8F          RTS
 D2A9: 12 07 18 A8 LDA    $18A8
 D2AD: 9C          ASLA
-D2AE: 46 FB AD    LDU    #$FBAD
-D2B1: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
+D2AE: 46 FB AD    LDU    #jump_table_fbad
+D2B1: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=16]
 D2B3: 58 54 0B    STD    #$0B,U
 D2B6: 8F          RTS
 D2B7: 8B 07 18 A8 INC    $18A8
@@ -8749,7 +8749,7 @@ DAE6: 12 34 33    LDA    #$33,Y
 DAE9: 13 34 02    LDB    #$02,Y
 DAEC: 4B 26       CMPD   ,X
 DAEE: 63 05       BNE    $DAF5
-DAF0: A9 2C 02    JSR    [#$02,X]	; [indirect_jump]
+DAF0: A9 2C 02    JSR    [#$02,X]	; [indirect_jump] [nb_entries=4]
 DAF3: 60 08       BRA    $DAFD
 DAF5: 08 24 04    LEAX   #$04,X
 DAF8: 8E C4 AA    DEC    <$AA
@@ -9908,7 +9908,7 @@ E595: 60 09       BRA    $E5A0
 E597: 42 FD 08    LDX    #jump_table_fd08
 E59A: 12 C4 AB    LDA    <$AB
 E59D: 9C          ASLA
-E59E: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=256]
+E59E: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=48]
 E5A0: 09 34 40    LEAY   #$40,Y
 E5A3: 8E C4 AA    DEC    <$AA
 E5A6: 63 CC       BNE    $E574
@@ -10523,10 +10523,10 @@ EB6E: 10 91       LDA    #$91
 EB70: 68 FE 83    LBRA   $E9F6
 EB73: 10 92       LDA    #$92
 EB75: 68 FE 7E    LBRA   $E9F6
-EB78: 42 FE 52    LDX    #$FE52
+EB78: 42 FE 52    LDX    #jump_table_fe52
 EB7B: 12 C4 0C    LDA    <$0C
 EB7E: 9C          ASLA
-EB7F: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
+EB7F: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=3]
 EB81: 80          CLRA
 EB82: 3A 07 05 3C STA    $053C
 EB86: 8B 07 05 24 INC    $0524
@@ -10628,8 +10628,8 @@ EC7F: 3A 24 02    STA    #$02,X
 EC82: 3B 24 0A    STB    #$0A,X
 EC85: 12 C4 0C    LDA    <$0C
 EC88: 9C          ASLA
-EC89: 42 FE A8    LDX    #$FEA8
-EC8C: A8 A8       JMP    [A,X]
+EC89: 42 FE A8    LDX    #jump_table_fea8
+EC8C: A8 A8       JMP    [A,X]        ; [indirect_jump] [nb_entries=6]
 EC8E: 82 07 05 3C CLR    $053C
 EC92: 82 07 05 25 CLR    $0525
 EC96: AB 9C 0F    LBSR   $88A8
@@ -10798,3 +10798,1260 @@ EE3A: 63 06       BNE    $EE42
 EE3C: 40 00 01    LDD    #$0001
 EE3F: 58 C4 E8    STD    <$E8
 EE42: 8F          RTS
+
+jump_table_ef4a:
+	dc.w	$8467	; $ef4a
+	dc.w	$8478	; $ef4c
+	dc.w	$84a7	; $ef4e
+	dc.w	$84ac	; $ef50
+	dc.w	$84b1	; $ef52
+	dc.w	$84b2	; $ef54
+	dc.w	$84b3	; $ef56
+	dc.w	$84b4	; $ef58
+	dc.w	$84b4	; $ef5a
+	dc.w	$84b4	; $ef5c
+	dc.w	$84b4	; $ef5e
+	dc.w	$84b4	; $ef60
+	dc.w	$84b4	; $ef62
+	dc.w	$84b4	; $ef64
+	dc.w	$0000	; $ef66
+jump_table_f349:
+	dc.w	$8924	; $f349
+	dc.w	$899d	; $f34b
+	dc.w	$8b45	; $f34d
+	dc.w	$8c7f	; $f34f
+	dc.w	$91fd	; $f351
+	dc.w	$892d	; $f353
+	dc.w	$894c	; $f355
+	dc.w	$8958	; $f357
+	dc.w	$89eb	; $f359
+	dc.w	$8a01	; $f35b
+	dc.w	$8a32	; $f35d
+	dc.w	$8a69	; $f35f
+	dc.w	$8a90	; $f361
+	dc.w	$8a9a	; $f363
+	dc.w	$8abf	; $f365
+	dc.w	$8b34	; $f367
+	dc.w	$8b3a	; $f369
+	dc.w	$8b68	; $f36b
+	dc.w	$8c32	; $f36d
+	dc.w	$8c6f	; $f36f
+	dc.w	$8c75	; $f371
+	dc.w	$8c8e	; $f373
+	dc.w	$8cb3	; $f375
+	dc.w	$8cc5	; $f377
+	dc.w	$8d02	; $f379
+	dc.w	$8d73	; $f37b
+	dc.w	$8dc9	; $f37d
+	dc.w	$8dea	; $f37f
+	dc.w	$8e2f	; $f381
+	dc.w	$8e7c	; $f383
+	dc.w	$8e85	; $f385
+	dc.w	$8ea9	; $f387
+	dc.w	$8ec1	; $f389
+	dc.w	$eb28	; $f38b
+	dc.w	$eb37	; $f38d
+	dc.w	$eb50	; $f38f
+	dc.w	$eb6e	; $f391
+	dc.w	$eb28	; $f393
+	dc.w	$eb37	; $f395
+	dc.w	$eb50	; $f397
+	dc.w	$eb6e	; $f399
+	dc.w	$eb73	; $f39b
+jump_table_f353:
+	dc.w	$892d	; $f353
+	dc.w	$894c	; $f355
+	dc.w	$8958	; $f357
+	dc.w	$89eb	; $f359
+	dc.w	$8a01	; $f35b
+	dc.w	$8a32	; $f35d
+	dc.w	$8a69	; $f35f
+	dc.w	$8a90	; $f361
+	dc.w	$8a9a	; $f363
+	dc.w	$8abf	; $f365
+	dc.w	$8b34	; $f367
+	dc.w	$8b3a	; $f369
+	dc.w	$8b68	; $f36b
+	dc.w	$8c32	; $f36d
+	dc.w	$8c6f	; $f36f
+	dc.w	$8c75	; $f371
+	dc.w	$8c8e	; $f373
+	dc.w	$8cb3	; $f375
+	dc.w	$8cc5	; $f377
+	dc.w	$8d02	; $f379
+	dc.w	$8d73	; $f37b
+	dc.w	$8dc9	; $f37d
+	dc.w	$8dea	; $f37f
+	dc.w	$8e2f	; $f381
+	dc.w	$8e7c	; $f383
+	dc.w	$8e85	; $f385
+	dc.w	$8ea9	; $f387
+	dc.w	$8ec1	; $f389
+	dc.w	$eb28	; $f38b
+	dc.w	$eb37	; $f38d
+	dc.w	$eb50	; $f38f
+	dc.w	$eb6e	; $f391
+	dc.w	$eb28	; $f393
+	dc.w	$eb37	; $f395
+	dc.w	$eb50	; $f397
+	dc.w	$eb6e	; $f399
+	dc.w	$eb73	; $f39b
+jump_table_f359:
+	dc.w	$89eb	; $f359
+	dc.w	$8a01	; $f35b
+	dc.w	$8a32	; $f35d
+	dc.w	$8a69	; $f35f
+	dc.w	$8a90	; $f361
+	dc.w	$8a9a	; $f363
+	dc.w	$8abf	; $f365
+	dc.w	$8b34	; $f367
+	dc.w	$8b3a	; $f369
+	dc.w	$8b68	; $f36b
+	dc.w	$8c32	; $f36d
+	dc.w	$8c6f	; $f36f
+	dc.w	$8c75	; $f371
+	dc.w	$8c8e	; $f373
+	dc.w	$8cb3	; $f375
+	dc.w	$8cc5	; $f377
+	dc.w	$8d02	; $f379
+	dc.w	$8d73	; $f37b
+	dc.w	$8dc9	; $f37d
+	dc.w	$8dea	; $f37f
+	dc.w	$8e2f	; $f381
+	dc.w	$8e7c	; $f383
+	dc.w	$8e85	; $f385
+	dc.w	$8ea9	; $f387
+	dc.w	$8ec1	; $f389
+	dc.w	$eb28	; $f38b
+	dc.w	$eb37	; $f38d
+	dc.w	$eb50	; $f38f
+	dc.w	$eb6e	; $f391
+	dc.w	$eb28	; $f393
+	dc.w	$eb37	; $f395
+	dc.w	$eb50	; $f397
+	dc.w	$eb6e	; $f399
+	dc.w	$eb73	; $f39b
+jump_table_f36b:
+	dc.w	$8b68	; $f36b
+	dc.w	$8c32	; $f36d
+	dc.w	$8c6f	; $f36f
+	dc.w	$8c75	; $f371
+	dc.w	$8c8e	; $f373
+	dc.w	$8cb3	; $f375
+	dc.w	$8cc5	; $f377
+	dc.w	$8d02	; $f379
+	dc.w	$8d73	; $f37b
+	dc.w	$8dc9	; $f37d
+	dc.w	$8dea	; $f37f
+	dc.w	$8e2f	; $f381
+	dc.w	$8e7c	; $f383
+	dc.w	$8e85	; $f385
+	dc.w	$8ea9	; $f387
+	dc.w	$8ec1	; $f389
+	dc.w	$eb28	; $f38b
+	dc.w	$eb37	; $f38d
+	dc.w	$eb50	; $f38f
+	dc.w	$eb6e	; $f391
+	dc.w	$eb28	; $f393
+	dc.w	$eb37	; $f395
+	dc.w	$eb50	; $f397
+	dc.w	$eb6e	; $f399
+	dc.w	$eb73	; $f39b
+jump_table_f373:
+	dc.w	$8c8e	; $f373
+	dc.w	$8cb3	; $f375
+	dc.w	$8cc5	; $f377
+	dc.w	$8d02	; $f379
+	dc.w	$8d73	; $f37b
+	dc.w	$8dc9	; $f37d
+	dc.w	$8dea	; $f37f
+	dc.w	$8e2f	; $f381
+	dc.w	$8e7c	; $f383
+	dc.w	$8e85	; $f385
+	dc.w	$8ea9	; $f387
+	dc.w	$8ec1	; $f389
+	dc.w	$eb28	; $f38b
+	dc.w	$eb37	; $f38d
+	dc.w	$eb50	; $f38f
+	dc.w	$eb6e	; $f391
+	dc.w	$eb28	; $f393
+	dc.w	$eb37	; $f395
+	dc.w	$eb50	; $f397
+	dc.w	$eb6e	; $f399
+	dc.w	$eb73	; $f39b
+jump_table_f389:
+	dc.w	$8ec1	; $f389
+	dc.w	$eb28	; $f38b
+	dc.w	$eb37	; $f38d
+	dc.w	$eb50	; $f38f
+	dc.w	$eb6e	; $f391
+	dc.w	$eb28	; $f393
+	dc.w	$eb37	; $f395
+	dc.w	$eb50	; $f397
+	dc.w	$eb6e	; $f399
+	dc.w	$eb73	; $f39b
+jump_table_f3af:
+	dc.w	$9206	; $f3af
+	dc.w	$9274	; $f3b1
+	dc.w	$92f1	; $f3b3
+	dc.w	$9362	; $f3b5
+	dc.w	$93b3	; $f3b7
+	dc.w	$93ca	; $f3b9
+	dc.w	$941a	; $f3bb
+	dc.w	$9466	; $f3bd
+	dc.w	$9490	; $f3bf
+	dc.w	$94d0	; $f3c1
+	dc.w	$9500	; $f3c3
+	dc.w	$953e	; $f3c5
+	dc.w	$954a	; $f3c7
+	dc.w	$e4ff	; $f3c9
+	dc.w	$8014	; $f3cb
+jump_table_f3c1:
+	dc.w	$94d0	; $f3c1
+	dc.w	$9500	; $f3c3
+	dc.w	$953e	; $f3c5
+	dc.w	$954a	; $f3c7
+	dc.w	$e4ff	; $f3c9
+	dc.w	$8014	; $f3cb
+jump_table_f478:
+	dc.w	$a483	; $f478
+	dc.w	$99f0	; $f47a
+	dc.w	$9a00	; $f47c
+	dc.w	$abf2	; $f47e
+	dc.w	$9ab8	; $f480
+	dc.w	$9cbe	; $f482
+	dc.w	$9d87	; $f484
+	dc.w	$9ddb	; $f486
+	dc.w	$9df5	; $f488
+	dc.w	$9e0f	; $f48a
+	dc.w	$9df5	; $f48c
+	dc.w	$9e29	; $f48e
+	dc.w	$9e0f	; $f490
+	dc.w	$a295	; $f492
+	dc.w	$a2a8	; $f494
+	dc.w	$a2d7	; $f496
+	dc.w	$a33e	; $f498
+	dc.w	$a37f	; $f49a
+	dc.w	$a3ae	; $f49c
+	dc.w	$a3ca	; $f49e
+	dc.w	$f4c2	; $f4a0
+	dc.w	$f4d0	; $f4a2
+	dc.w	$f4de	; $f4a4
+	dc.w	$f4ec	; $f4a6
+	dc.w	$f4fa	; $f4a8
+	dc.w	$f508	; $f4aa
+	dc.w	$f516	; $f4ac
+	dc.w	$f524	; $f4ae
+	dc.w	$f508	; $f4b0
+	dc.w	$f4b4	; $f4b2
+jump_table_f480:
+	dc.w	$9ab8	; $f480
+	dc.w	$9cbe	; $f482
+	dc.w	$9d87	; $f484
+	dc.w	$9ddb	; $f486
+	dc.w	$9df5	; $f488
+	dc.w	$9e0f	; $f48a
+	dc.w	$9df5	; $f48c
+	dc.w	$9e29	; $f48e
+	dc.w	$9e0f	; $f490
+	dc.w	$a295	; $f492
+	dc.w	$a2a8	; $f494
+	dc.w	$a2d7	; $f496
+	dc.w	$a33e	; $f498
+	dc.w	$a37f	; $f49a
+	dc.w	$a3ae	; $f49c
+	dc.w	$a3ca	; $f49e
+	dc.w	$f4c2	; $f4a0
+	dc.w	$f4d0	; $f4a2
+	dc.w	$f4de	; $f4a4
+	dc.w	$f4ec	; $f4a6
+	dc.w	$f4fa	; $f4a8
+	dc.w	$f508	; $f4aa
+	dc.w	$f516	; $f4ac
+	dc.w	$f524	; $f4ae
+	dc.w	$f508	; $f4b0
+	dc.w	$f4b4	; $f4b2
+jump_table_f532:
+	dc.w	$9ad6	; $f532
+	dc.w	$9afe	; $f534
+	dc.w	$9b69	; $f536
+	dc.w	$9b69	; $f538
+	dc.w	$9be5	; $f53a
+	dc.w	$9b1a	; $f53c
+	dc.w	$9b4c	; $f53e
+	dc.w	$9b5c	; $f540
+	dc.w	$9aa9	; $f542
+	dc.w	$9afe	; $f544
+	dc.w	$9b69	; $f546
+	dc.w	$9b69	; $f548
+	dc.w	$9be5	; $f54a
+	dc.w	$9c19	; $f54c
+	dc.w	$9b1a	; $f54e
+	dc.w	$9c34	; $f550
+	dc.w	$9b4c	; $f552
+	dc.w	$9d4f	; $f554
+	dc.w	$9d6a	; $f556
+	dc.w	$9d5b	; $f558
+	dc.w	$9d74	; $f55a
+	dc.w	$9aa9	; $f55c
+	dc.w	$9c3b	; $f55e
+	dc.w	$9df4	; $f560
+	dc.w	$9e41	; $f562
+	dc.w	$9e64	; $f564
+	dc.w	$9e74	; $f566
+	dc.w	$9e8f	; $f568
+	dc.w	$9eaa	; $f56a
+	dc.w	$9e4c	; $f56c
+	dc.w	$9ecb	; $f56e
+	dc.w	$9edd	; $f570
+	dc.w	$9f0a	; $f572
+	dc.w	$9f47	; $f574
+	dc.w	$9e41	; $f576
+	dc.w	$9ca1	; $f578
+	dc.w	$9c85	; $f57a
+	dc.w	$9c18	; $f57c
+	dc.w	$9c18	; $f57e
+	dc.w	$9c63	; $f580
+	dc.w	$9c18	; $f582
+	dc.w	$9c18	; $f584
+	dc.w	$9c41	; $f586
+jump_table_f592:
+	dc.w	$9cd6	; $f592
+	dc.w	$9cea	; $f594
+	dc.w	$9d01	; $f596
+	dc.w	$9d21	; $f598
+	dc.w	$9d32	; $f59a
+jump_table_f554:
+	dc.w	$9d4f	; $f554
+	dc.w	$9d6a	; $f556
+	dc.w	$9d5b	; $f558
+	dc.w	$9d74	; $f55a
+	dc.w	$9aa9	; $f55c
+	dc.w	$9c3b	; $f55e
+	dc.w	$9df4	; $f560
+	dc.w	$9e41	; $f562
+	dc.w	$9e64	; $f564
+	dc.w	$9e74	; $f566
+	dc.w	$9e8f	; $f568
+	dc.w	$9eaa	; $f56a
+	dc.w	$9e4c	; $f56c
+	dc.w	$9ecb	; $f56e
+	dc.w	$9edd	; $f570
+	dc.w	$9f0a	; $f572
+	dc.w	$9f47	; $f574
+	dc.w	$9e41	; $f576
+	dc.w	$9ca1	; $f578
+	dc.w	$9c85	; $f57a
+	dc.w	$9c18	; $f57c
+	dc.w	$9c18	; $f57e
+	dc.w	$9c63	; $f580
+	dc.w	$9c18	; $f582
+	dc.w	$9c18	; $f584
+	dc.w	$9c41	; $f586
+jump_table_f578:
+	dc.w	$9ca1	; $f578
+	dc.w	$9c85	; $f57a
+	dc.w	$9c18	; $f57c
+	dc.w	$9c18	; $f57e
+	dc.w	$9c63	; $f580
+	dc.w	$9c18	; $f582
+	dc.w	$9c18	; $f584
+	dc.w	$9c41	; $f586
+jump_table_f55c:
+	dc.w	$9aa9	; $f55c
+	dc.w	$9c3b	; $f55e
+	dc.w	$9df4	; $f560
+	dc.w	$9e41	; $f562
+	dc.w	$9e64	; $f564
+	dc.w	$9e74	; $f566
+	dc.w	$9e8f	; $f568
+	dc.w	$9eaa	; $f56a
+	dc.w	$9e4c	; $f56c
+	dc.w	$9ecb	; $f56e
+	dc.w	$9edd	; $f570
+	dc.w	$9f0a	; $f572
+	dc.w	$9f47	; $f574
+	dc.w	$9e41	; $f576
+	dc.w	$9ca1	; $f578
+	dc.w	$9c85	; $f57a
+	dc.w	$9c18	; $f57c
+	dc.w	$9c18	; $f57e
+	dc.w	$9c63	; $f580
+	dc.w	$9c18	; $f582
+	dc.w	$9c18	; $f584
+	dc.w	$9c41	; $f586
+jump_table_f562:
+	dc.w	$9e41	; $f562
+	dc.w	$9e64	; $f564
+	dc.w	$9e74	; $f566
+	dc.w	$9e8f	; $f568
+	dc.w	$9eaa	; $f56a
+	dc.w	$9e4c	; $f56c
+	dc.w	$9ecb	; $f56e
+	dc.w	$9edd	; $f570
+	dc.w	$9f0a	; $f572
+	dc.w	$9f47	; $f574
+	dc.w	$9e41	; $f576
+	dc.w	$9ca1	; $f578
+	dc.w	$9c85	; $f57a
+	dc.w	$9c18	; $f57c
+	dc.w	$9c18	; $f57e
+	dc.w	$9c63	; $f580
+	dc.w	$9c18	; $f582
+	dc.w	$9c18	; $f584
+	dc.w	$9c41	; $f586
+jump_table_f3f9:
+	dc.w	$9f58	; $f3f9
+	dc.w	$9f81	; $f3fb
+	dc.w	$a003	; $f3fd
+	dc.w	$a0be	; $f3ff
+	dc.w	$a0e0	; $f401
+	dc.w	$a0f8	; $f403
+	dc.w	$a142	; $f405
+	dc.w	$a156	; $f407
+	dc.w	$a1a5	; $f409
+	dc.w	$a1ae	; $f40b
+	dc.w	$a215	; $f40d
+jump_table_f494:
+	dc.w	$a2a8	; $f494
+	dc.w	$a2d7	; $f496
+	dc.w	$a33e	; $f498
+	dc.w	$a37f	; $f49a
+	dc.w	$a3ae	; $f49c
+	dc.w	$a3ca	; $f49e
+	dc.w	$f4c2	; $f4a0
+	dc.w	$f4d0	; $f4a2
+	dc.w	$f4de	; $f4a4
+	dc.w	$f4ec	; $f4a6
+	dc.w	$f4fa	; $f4a8
+	dc.w	$f508	; $f4aa
+	dc.w	$f516	; $f4ac
+	dc.w	$f524	; $f4ae
+	dc.w	$f508	; $f4b0
+	dc.w	$f4b4	; $f4b2
+jump_table_f655:
+jump_table_f47e:
+	dc.w	$abf2	; $f47e
+	dc.w	$9ab8	; $f480
+	dc.w	$9cbe	; $f482
+	dc.w	$9d87	; $f484
+	dc.w	$9ddb	; $f486
+	dc.w	$9df5	; $f488
+	dc.w	$9e0f	; $f48a
+	dc.w	$9df5	; $f48c
+	dc.w	$9e29	; $f48e
+	dc.w	$9e0f	; $f490
+	dc.w	$a295	; $f492
+	dc.w	$a2a8	; $f494
+	dc.w	$a2d7	; $f496
+	dc.w	$a33e	; $f498
+	dc.w	$a37f	; $f49a
+	dc.w	$a3ae	; $f49c
+	dc.w	$a3ca	; $f49e
+	dc.w	$f4c2	; $f4a0
+	dc.w	$f4d0	; $f4a2
+	dc.w	$f4de	; $f4a4
+	dc.w	$f4ec	; $f4a6
+	dc.w	$f4fa	; $f4a8
+	dc.w	$f508	; $f4aa
+	dc.w	$f516	; $f4ac
+	dc.w	$f524	; $f4ae
+	dc.w	$f508	; $f4b0
+	dc.w	$f4b4	; $f4b2
+jump_table_f693:
+	dc.w	$ae6a	; $f693
+	dc.w	$ae6a	; $f695
+	dc.w	$aecb	; $f697
+	dc.w	$ae6b	; $f699
+	dc.w	$ae8a	; $f69b
+	dc.w	$ae6a	; $f69d
+	dc.w	$af0c	; $f69f
+	dc.w	$ae6a	; $f6a1
+	dc.w	$ae6b	; $f6a3
+jump_table_f6e7:
+	dc.w	$b368	; $f6e7
+	dc.w	$b18a	; $f6e9
+	dc.w	$b31b	; $f6eb
+	dc.w	$b31b	; $f6ed
+	dc.w	$b31b	; $f6ef
+	dc.w	$b31b	; $f6f1
+	dc.w	$b31b	; $f6f3
+	dc.w	$b31b	; $f6f5
+	dc.w	$b28d	; $f6f7
+	dc.w	$b31b	; $f6f9
+	dc.w	$b3aa	; $f6fb
+	dc.w	$b3e0	; $f6fd
+	dc.w	$b4c3	; $f6ff
+	dc.w	$b4d0	; $f701
+	dc.w	$b566	; $f703
+	dc.w	$b3fe	; $f705
+	dc.w	$b415	; $f707
+	dc.w	$b42c	; $f709
+	dc.w	$b435	; $f70b
+	dc.w	$bebd	; $f70d
+	dc.w	$bf16	; $f70f
+	dc.w	$bf67	; $f711
+	dc.w	$c2ce	; $f713
+	dc.w	$c2ce	; $f715
+	dc.w	$c2ce	; $f717
+	dc.w	$c2ce	; $f719
+	dc.w	$c153	; $f71b
+	dc.w	$c191	; $f71d
+	dc.w	$c1a8	; $f71f
+	dc.w	$0000	; $f721
+	dc.w	$f733	; $f723
+	dc.w	$f73b	; $f725
+	dc.w	$f743	; $f727
+	dc.w	$f74b	; $f729
+	dc.w	$f753	; $f72b
+	dc.w	$f75b	; $f72d
+	dc.w	$f763	; $f72f
+	dc.w	$f76b	; $f731
+jump_table_f6c7:
+	dc.w	$b197	; $f6c7
+	dc.w	$b1ae	; $f6c9
+	dc.w	$b21a	; $f6cb
+	dc.w	$b238	; $f6cd
+	dc.w	$b246	; $f6cf
+	dc.w	$b24c	; $f6d1
+	dc.w	$b281	; $f6d3
+	dc.w	$b31b	; $f6d5
+	dc.w	$b2a9	; $f6d7
+	dc.w	$b2d6	; $f6d9
+	dc.w	$b31c	; $f6db
+	dc.w	$b38b	; $f6dd
+	dc.w	$b329	; $f6df
+	dc.w	$b337	; $f6e1
+	dc.w	$b343	; $f6e3
+	dc.w	$b34f	; $f6e5
+	dc.w	$b368	; $f6e7
+	dc.w	$b18a	; $f6e9
+	dc.w	$b31b	; $f6eb
+	dc.w	$b31b	; $f6ed
+	dc.w	$b31b	; $f6ef
+	dc.w	$b31b	; $f6f1
+	dc.w	$b31b	; $f6f3
+	dc.w	$b31b	; $f6f5
+	dc.w	$b28d	; $f6f7
+	dc.w	$b31b	; $f6f9
+	dc.w	$b3aa	; $f6fb
+	dc.w	$b3e0	; $f6fd
+	dc.w	$b4c3	; $f6ff
+	dc.w	$b4d0	; $f701
+	dc.w	$b566	; $f703
+	dc.w	$b3fe	; $f705
+	dc.w	$b415	; $f707
+	dc.w	$b42c	; $f709
+	dc.w	$b435	; $f70b
+	dc.w	$bebd	; $f70d
+	dc.w	$bf16	; $f70f
+	dc.w	$bf67	; $f711
+	dc.w	$c2ce	; $f713
+	dc.w	$c2ce	; $f715
+	dc.w	$c2ce	; $f717
+	dc.w	$c2ce	; $f719
+	dc.w	$c153	; $f71b
+	dc.w	$c191	; $f71d
+	dc.w	$c1a8	; $f71f
+	dc.w	$0000	; $f721
+	dc.w	$f733	; $f723
+	dc.w	$f73b	; $f725
+	dc.w	$f743	; $f727
+	dc.w	$f74b	; $f729
+	dc.w	$f753	; $f72b
+	dc.w	$f75b	; $f72d
+	dc.w	$f763	; $f72f
+	dc.w	$f76b	; $f731
+jump_table_f7e7:
+	dc.w	$be8d	; $f7e7
+	dc.w	$c56b	; $f7e9
+	dc.w	$c4d2	; $f7eb
+	dc.w	$ca5a	; $f7ed
+	dc.w	$c627	; $f7ef
+	dc.w	$c817	; $f7f1
+	dc.w	$c7b4	; $f7f3
+	dc.w	$ca5a	; $f7f5
+	dc.w	$c66b	; $f7f7
+	dc.w	$c738	; $f7f9
+	dc.w	$c6c2	; $f7fb
+	dc.w	$ca5a	; $f7fd
+	dc.w	$ff06	; $f7ff
+jump_table_f6d5:
+	dc.w	$b31b	; $f6d5
+	dc.w	$b2a9	; $f6d7
+	dc.w	$b2d6	; $f6d9
+	dc.w	$b31c	; $f6db
+	dc.w	$b38b	; $f6dd
+	dc.w	$b329	; $f6df
+	dc.w	$b337	; $f6e1
+	dc.w	$b343	; $f6e3
+	dc.w	$b34f	; $f6e5
+	dc.w	$b368	; $f6e7
+	dc.w	$b18a	; $f6e9
+	dc.w	$b31b	; $f6eb
+	dc.w	$b31b	; $f6ed
+	dc.w	$b31b	; $f6ef
+	dc.w	$b31b	; $f6f1
+	dc.w	$b31b	; $f6f3
+	dc.w	$b31b	; $f6f5
+	dc.w	$b28d	; $f6f7
+	dc.w	$b31b	; $f6f9
+	dc.w	$b3aa	; $f6fb
+	dc.w	$b3e0	; $f6fd
+	dc.w	$b4c3	; $f6ff
+	dc.w	$b4d0	; $f701
+	dc.w	$b566	; $f703
+	dc.w	$b3fe	; $f705
+	dc.w	$b415	; $f707
+	dc.w	$b42c	; $f709
+	dc.w	$b435	; $f70b
+	dc.w	$bebd	; $f70d
+	dc.w	$bf16	; $f70f
+	dc.w	$bf67	; $f711
+	dc.w	$c2ce	; $f713
+	dc.w	$c2ce	; $f715
+	dc.w	$c2ce	; $f717
+	dc.w	$c2ce	; $f719
+	dc.w	$c153	; $f71b
+	dc.w	$c191	; $f71d
+	dc.w	$c1a8	; $f71f
+	dc.w	$0000	; $f721
+	dc.w	$f733	; $f723
+	dc.w	$f73b	; $f725
+	dc.w	$f743	; $f727
+	dc.w	$f74b	; $f729
+	dc.w	$f753	; $f72b
+	dc.w	$f75b	; $f72d
+	dc.w	$f763	; $f72f
+	dc.w	$f76b	; $f731
+jump_table_f6df:
+	dc.w	$b329	; $f6df
+	dc.w	$b337	; $f6e1
+	dc.w	$b343	; $f6e3
+	dc.w	$b34f	; $f6e5
+	dc.w	$b368	; $f6e7
+	dc.w	$b18a	; $f6e9
+	dc.w	$b31b	; $f6eb
+	dc.w	$b31b	; $f6ed
+	dc.w	$b31b	; $f6ef
+	dc.w	$b31b	; $f6f1
+	dc.w	$b31b	; $f6f3
+	dc.w	$b31b	; $f6f5
+	dc.w	$b28d	; $f6f7
+	dc.w	$b31b	; $f6f9
+	dc.w	$b3aa	; $f6fb
+	dc.w	$b3e0	; $f6fd
+	dc.w	$b4c3	; $f6ff
+	dc.w	$b4d0	; $f701
+	dc.w	$b566	; $f703
+	dc.w	$b3fe	; $f705
+	dc.w	$b415	; $f707
+	dc.w	$b42c	; $f709
+	dc.w	$b435	; $f70b
+	dc.w	$bebd	; $f70d
+	dc.w	$bf16	; $f70f
+	dc.w	$bf67	; $f711
+	dc.w	$c2ce	; $f713
+	dc.w	$c2ce	; $f715
+	dc.w	$c2ce	; $f717
+	dc.w	$c2ce	; $f719
+	dc.w	$c153	; $f71b
+	dc.w	$c191	; $f71d
+	dc.w	$c1a8	; $f71f
+	dc.w	$0000	; $f721
+	dc.w	$f733	; $f723
+	dc.w	$f73b	; $f725
+	dc.w	$f743	; $f727
+	dc.w	$f74b	; $f729
+	dc.w	$f753	; $f72b
+	dc.w	$f75b	; $f72d
+	dc.w	$f763	; $f72f
+	dc.w	$f76b	; $f731
+jump_table_f6fb:
+	dc.w	$b3aa	; $f6fb
+	dc.w	$b3e0	; $f6fd
+	dc.w	$b4c3	; $f6ff
+	dc.w	$b4d0	; $f701
+	dc.w	$b566	; $f703
+	dc.w	$b3fe	; $f705
+	dc.w	$b415	; $f707
+	dc.w	$b42c	; $f709
+	dc.w	$b435	; $f70b
+	dc.w	$bebd	; $f70d
+	dc.w	$bf16	; $f70f
+	dc.w	$bf67	; $f711
+	dc.w	$c2ce	; $f713
+	dc.w	$c2ce	; $f715
+	dc.w	$c2ce	; $f717
+	dc.w	$c2ce	; $f719
+	dc.w	$c153	; $f71b
+	dc.w	$c191	; $f71d
+	dc.w	$c1a8	; $f71f
+	dc.w	$0000	; $f721
+	dc.w	$f733	; $f723
+	dc.w	$f73b	; $f725
+	dc.w	$f743	; $f727
+	dc.w	$f74b	; $f729
+	dc.w	$f753	; $f72b
+	dc.w	$f75b	; $f72d
+	dc.w	$f763	; $f72f
+	dc.w	$f76b	; $f731
+jump_table_f705:
+	dc.w	$b3fe	; $f705
+	dc.w	$b415	; $f707
+	dc.w	$b42c	; $f709
+	dc.w	$b435	; $f70b
+	dc.w	$bebd	; $f70d
+	dc.w	$bf16	; $f70f
+	dc.w	$bf67	; $f711
+	dc.w	$c2ce	; $f713
+	dc.w	$c2ce	; $f715
+	dc.w	$c2ce	; $f717
+	dc.w	$c2ce	; $f719
+	dc.w	$c153	; $f71b
+	dc.w	$c191	; $f71d
+	dc.w	$c1a8	; $f71f
+	dc.w	$0000	; $f721
+	dc.w	$f733	; $f723
+	dc.w	$f73b	; $f725
+	dc.w	$f743	; $f727
+	dc.w	$f74b	; $f729
+	dc.w	$f753	; $f72b
+	dc.w	$f75b	; $f72d
+	dc.w	$f763	; $f72f
+	dc.w	$f76b	; $f731
+jump_table_f7c1:
+	dc.w	$b7bd	; $f7c1
+	dc.w	$b9ef	; $f7c3
+	dc.w	$ba17	; $f7c5
+	dc.w	$ba17	; $f7c7
+	dc.w	$b8c9	; $f7c9
+	dc.w	$b9f8	; $f7cb
+	dc.w	$b9e9	; $f7cd
+	dc.w	$bfa9	; $f7cf
+	dc.w	$c039	; $f7d1
+	dc.w	$c005	; $f7d3
+	dc.w	$c039	; $f7d5
+	dc.w	$bebc	; $f7d7
+	dc.w	$bed7	; $f7d9
+	dc.w	$bf67	; $f7db
+	dc.w	$bf67	; $f7dd
+	dc.w	$bebc	; $f7df
+	dc.w	$bf67	; $f7e1
+	dc.w	$bf2d	; $f7e3
+	dc.w	$bf67	; $f7e5
+	dc.w	$be8d	; $f7e7
+	dc.w	$c56b	; $f7e9
+	dc.w	$c4d2	; $f7eb
+	dc.w	$ca5a	; $f7ed
+	dc.w	$c627	; $f7ef
+	dc.w	$c817	; $f7f1
+	dc.w	$c7b4	; $f7f3
+	dc.w	$ca5a	; $f7f5
+	dc.w	$c66b	; $f7f7
+	dc.w	$c738	; $f7f9
+	dc.w	$c6c2	; $f7fb
+	dc.w	$ca5a	; $f7fd
+	dc.w	$ff06	; $f7ff
+jump_table_f7c7:
+	dc.w	$ba17	; $f7c7
+	dc.w	$b8c9	; $f7c9
+	dc.w	$b9f8	; $f7cb
+	dc.w	$b9e9	; $f7cd
+	dc.w	$bfa9	; $f7cf
+	dc.w	$c039	; $f7d1
+	dc.w	$c005	; $f7d3
+	dc.w	$c039	; $f7d5
+	dc.w	$bebc	; $f7d7
+	dc.w	$bed7	; $f7d9
+	dc.w	$bf67	; $f7db
+	dc.w	$bf67	; $f7dd
+	dc.w	$bebc	; $f7df
+	dc.w	$bf67	; $f7e1
+	dc.w	$bf2d	; $f7e3
+	dc.w	$bf67	; $f7e5
+	dc.w	$be8d	; $f7e7
+	dc.w	$c56b	; $f7e9
+	dc.w	$c4d2	; $f7eb
+	dc.w	$ca5a	; $f7ed
+	dc.w	$c627	; $f7ef
+	dc.w	$c817	; $f7f1
+	dc.w	$c7b4	; $f7f3
+	dc.w	$ca5a	; $f7f5
+	dc.w	$c66b	; $f7f7
+	dc.w	$c738	; $f7f9
+	dc.w	$c6c2	; $f7fb
+	dc.w	$ca5a	; $f7fd
+	dc.w	$ff06	; $f7ff
+jump_table_f7bb:
+	dc.w	$ba8a	; $f7bb
+	dc.w	$bdc7	; $f7bd
+	dc.w	$bcff	; $f7bf
+	dc.w	$b7bd	; $f7c1
+	dc.w	$b9ef	; $f7c3
+	dc.w	$ba17	; $f7c5
+	dc.w	$ba17	; $f7c7
+	dc.w	$b8c9	; $f7c9
+	dc.w	$b9f8	; $f7cb
+	dc.w	$b9e9	; $f7cd
+	dc.w	$bfa9	; $f7cf
+	dc.w	$c039	; $f7d1
+	dc.w	$c005	; $f7d3
+	dc.w	$c039	; $f7d5
+	dc.w	$bebc	; $f7d7
+	dc.w	$bed7	; $f7d9
+	dc.w	$bf67	; $f7db
+	dc.w	$bf67	; $f7dd
+	dc.w	$bebc	; $f7df
+	dc.w	$bf67	; $f7e1
+	dc.w	$bf2d	; $f7e3
+	dc.w	$bf67	; $f7e5
+	dc.w	$be8d	; $f7e7
+	dc.w	$c56b	; $f7e9
+	dc.w	$c4d2	; $f7eb
+	dc.w	$ca5a	; $f7ed
+	dc.w	$c627	; $f7ef
+	dc.w	$c817	; $f7f1
+	dc.w	$c7b4	; $f7f3
+	dc.w	$ca5a	; $f7f5
+	dc.w	$c66b	; $f7f7
+	dc.w	$c738	; $f7f9
+	dc.w	$c6c2	; $f7fb
+	dc.w	$ca5a	; $f7fd
+	dc.w	$ff06	; $f7ff
+jump_table_f70d:
+	dc.w	$bebd	; $f70d
+	dc.w	$bf16	; $f70f
+	dc.w	$bf67	; $f711
+	dc.w	$c2ce	; $f713
+	dc.w	$c2ce	; $f715
+	dc.w	$c2ce	; $f717
+	dc.w	$c2ce	; $f719
+	dc.w	$c153	; $f71b
+	dc.w	$c191	; $f71d
+	dc.w	$c1a8	; $f71f
+	dc.w	$0000	; $f721
+	dc.w	$f733	; $f723
+	dc.w	$f73b	; $f725
+	dc.w	$f743	; $f727
+	dc.w	$f74b	; $f729
+	dc.w	$f753	; $f72b
+	dc.w	$f75b	; $f72d
+	dc.w	$f763	; $f72f
+	dc.w	$f76b	; $f731
+jump_table_f82f:
+	dc.w	$ea0b	; $f82f
+	dc.w	$ea0b	; $f831
+	dc.w	$ea0b	; $f833
+	dc.w	$ea0b	; $f835
+	dc.w	$ea06	; $f837
+	dc.w	$ea06	; $f839
+	dc.w	$ea6a	; $f83b
+	dc.w	$ea6a	; $f83d
+	dc.w	$ea06	; $f83f
+	dc.w	$ea06	; $f841
+	dc.w	$ea6a	; $f843
+	dc.w	$ea0b	; $f845
+	dc.w	$ea0b	; $f847
+	dc.w	$ea0b	; $f849
+	dc.w	$ea0b	; $f84b
+	dc.w	$eae2	; $f84d
+	dc.w	$ea0b	; $f84f
+	dc.w	$b7ac	; $f851
+	dc.w	$ea24	; $f853
+	dc.w	$eaa1	; $f855
+	dc.w	$b7ac	; $f857
+	dc.w	$eaa1	; $f859
+	dc.w	$ea0b	; $f85b
+jump_table_f6b9:
+	dc.w	$bd3c	; $f6b9
+	dc.w	$bd41	; $f6bb
+	dc.w	$bd46	; $f6bd
+	dc.w	$bd41	; $f6bf
+	dc.w	$c0cd	; $f6c1
+	dc.w	$c0f0	; $f6c3
+	dc.w	$c12b	; $f6c5
+	dc.w	$b197	; $f6c7
+	dc.w	$b1ae	; $f6c9
+	dc.w	$b21a	; $f6cb
+	dc.w	$b238	; $f6cd
+	dc.w	$b246	; $f6cf
+	dc.w	$b24c	; $f6d1
+	dc.w	$b281	; $f6d3
+	dc.w	$b31b	; $f6d5
+	dc.w	$b2a9	; $f6d7
+	dc.w	$b2d6	; $f6d9
+	dc.w	$b31c	; $f6db
+	dc.w	$b38b	; $f6dd
+	dc.w	$b329	; $f6df
+	dc.w	$b337	; $f6e1
+	dc.w	$b343	; $f6e3
+	dc.w	$b34f	; $f6e5
+	dc.w	$b368	; $f6e7
+	dc.w	$b18a	; $f6e9
+	dc.w	$b31b	; $f6eb
+	dc.w	$b31b	; $f6ed
+	dc.w	$b31b	; $f6ef
+	dc.w	$b31b	; $f6f1
+	dc.w	$b31b	; $f6f3
+	dc.w	$b31b	; $f6f5
+	dc.w	$b28d	; $f6f7
+	dc.w	$b31b	; $f6f9
+	dc.w	$b3aa	; $f6fb
+	dc.w	$b3e0	; $f6fd
+	dc.w	$b4c3	; $f6ff
+	dc.w	$b4d0	; $f701
+	dc.w	$b566	; $f703
+	dc.w	$b3fe	; $f705
+	dc.w	$b415	; $f707
+	dc.w	$b42c	; $f709
+	dc.w	$b435	; $f70b
+	dc.w	$bebd	; $f70d
+	dc.w	$bf16	; $f70f
+	dc.w	$bf67	; $f711
+	dc.w	$c2ce	; $f713
+	dc.w	$c2ce	; $f715
+	dc.w	$c2ce	; $f717
+	dc.w	$c2ce	; $f719
+	dc.w	$c153	; $f71b
+	dc.w	$c191	; $f71d
+	dc.w	$c1a8	; $f71f
+	dc.w	$0000	; $f721
+	dc.w	$f733	; $f723
+	dc.w	$f73b	; $f725
+	dc.w	$f743	; $f727
+	dc.w	$f74b	; $f729
+	dc.w	$f753	; $f72b
+	dc.w	$f75b	; $f72d
+	dc.w	$f763	; $f72f
+	dc.w	$f76b	; $f731
+jump_table_f7d7:
+	dc.w	$bebc	; $f7d7
+	dc.w	$bed7	; $f7d9
+	dc.w	$bf67	; $f7db
+	dc.w	$bf67	; $f7dd
+	dc.w	$bebc	; $f7df
+	dc.w	$bf67	; $f7e1
+	dc.w	$bf2d	; $f7e3
+	dc.w	$bf67	; $f7e5
+	dc.w	$be8d	; $f7e7
+	dc.w	$c56b	; $f7e9
+	dc.w	$c4d2	; $f7eb
+	dc.w	$ca5a	; $f7ed
+	dc.w	$c627	; $f7ef
+	dc.w	$c817	; $f7f1
+	dc.w	$c7b4	; $f7f3
+	dc.w	$ca5a	; $f7f5
+	dc.w	$c66b	; $f7f7
+	dc.w	$c738	; $f7f9
+	dc.w	$c6c2	; $f7fb
+	dc.w	$ca5a	; $f7fd
+	dc.w	$ff06	; $f7ff
+jump_table_f6bf:
+	dc.w	$bd41	; $f6bf
+	dc.w	$c0cd	; $f6c1
+	dc.w	$c0f0	; $f6c3
+	dc.w	$c12b	; $f6c5
+	dc.w	$b197	; $f6c7
+	dc.w	$b1ae	; $f6c9
+	dc.w	$b21a	; $f6cb
+	dc.w	$b238	; $f6cd
+	dc.w	$b246	; $f6cf
+	dc.w	$b24c	; $f6d1
+	dc.w	$b281	; $f6d3
+	dc.w	$b31b	; $f6d5
+	dc.w	$b2a9	; $f6d7
+	dc.w	$b2d6	; $f6d9
+	dc.w	$b31c	; $f6db
+	dc.w	$b38b	; $f6dd
+	dc.w	$b329	; $f6df
+	dc.w	$b337	; $f6e1
+	dc.w	$b343	; $f6e3
+	dc.w	$b34f	; $f6e5
+	dc.w	$b368	; $f6e7
+	dc.w	$b18a	; $f6e9
+	dc.w	$b31b	; $f6eb
+	dc.w	$b31b	; $f6ed
+	dc.w	$b31b	; $f6ef
+	dc.w	$b31b	; $f6f1
+	dc.w	$b31b	; $f6f3
+	dc.w	$b31b	; $f6f5
+	dc.w	$b28d	; $f6f7
+	dc.w	$b31b	; $f6f9
+	dc.w	$b3aa	; $f6fb
+	dc.w	$b3e0	; $f6fd
+	dc.w	$b4c3	; $f6ff
+	dc.w	$b4d0	; $f701
+	dc.w	$b566	; $f703
+	dc.w	$b3fe	; $f705
+	dc.w	$b415	; $f707
+	dc.w	$b42c	; $f709
+	dc.w	$b435	; $f70b
+	dc.w	$bebd	; $f70d
+	dc.w	$bf16	; $f70f
+	dc.w	$bf67	; $f711
+	dc.w	$c2ce	; $f713
+	dc.w	$c2ce	; $f715
+	dc.w	$c2ce	; $f717
+	dc.w	$c2ce	; $f719
+	dc.w	$c153	; $f71b
+	dc.w	$c191	; $f71d
+	dc.w	$c1a8	; $f71f
+	dc.w	$0000	; $f721
+	dc.w	$f733	; $f723
+	dc.w	$f73b	; $f725
+	dc.w	$f743	; $f727
+	dc.w	$f74b	; $f729
+	dc.w	$f753	; $f72b
+	dc.w	$f75b	; $f72d
+	dc.w	$f763	; $f72f
+	dc.w	$f76b	; $f731
+jump_table_f7df:
+	dc.w	$bebc	; $f7df
+	dc.w	$bf67	; $f7e1
+	dc.w	$bf2d	; $f7e3
+	dc.w	$bf67	; $f7e5
+	dc.w	$be8d	; $f7e7
+	dc.w	$c56b	; $f7e9
+	dc.w	$c4d2	; $f7eb
+	dc.w	$ca5a	; $f7ed
+	dc.w	$c627	; $f7ef
+	dc.w	$c817	; $f7f1
+	dc.w	$c7b4	; $f7f3
+	dc.w	$ca5a	; $f7f5
+	dc.w	$c66b	; $f7f7
+	dc.w	$c738	; $f7f9
+	dc.w	$c6c2	; $f7fb
+	dc.w	$ca5a	; $f7fd
+	dc.w	$ff06	; $f7ff
+jump_table_f7b3:
+	dc.w	$bf91	; $f7b3
+	dc.w	$bfed	; $f7b5
+	dc.w	$bfed	; $f7b7
+	dc.w	$bf91	; $f7b9
+	dc.w	$ba8a	; $f7bb
+	dc.w	$bdc7	; $f7bd
+	dc.w	$bcff	; $f7bf
+	dc.w	$b7bd	; $f7c1
+	dc.w	$b9ef	; $f7c3
+	dc.w	$ba17	; $f7c5
+	dc.w	$ba17	; $f7c7
+	dc.w	$b8c9	; $f7c9
+	dc.w	$b9f8	; $f7cb
+	dc.w	$b9e9	; $f7cd
+	dc.w	$bfa9	; $f7cf
+	dc.w	$c039	; $f7d1
+	dc.w	$c005	; $f7d3
+	dc.w	$c039	; $f7d5
+	dc.w	$bebc	; $f7d7
+	dc.w	$bed7	; $f7d9
+	dc.w	$bf67	; $f7db
+	dc.w	$bf67	; $f7dd
+	dc.w	$bebc	; $f7df
+	dc.w	$bf67	; $f7e1
+	dc.w	$bf2d	; $f7e3
+	dc.w	$bf67	; $f7e5
+	dc.w	$be8d	; $f7e7
+	dc.w	$c56b	; $f7e9
+	dc.w	$c4d2	; $f7eb
+	dc.w	$ca5a	; $f7ed
+	dc.w	$c627	; $f7ef
+	dc.w	$c817	; $f7f1
+	dc.w	$c7b4	; $f7f3
+	dc.w	$ca5a	; $f7f5
+	dc.w	$c66b	; $f7f7
+	dc.w	$c738	; $f7f9
+	dc.w	$c6c2	; $f7fb
+	dc.w	$ca5a	; $f7fd
+	dc.w	$ff06	; $f7ff
+jump_table_f80f:
+	dc.w	$be5a	; $f80f
+	dc.w	$be61	; $f811
+	dc.w	$be53	; $f813
+	dc.w	$be61	; $f815
+	dc.w	$be5a	; $f817
+	dc.w	$be61	; $f819
+	dc.w	$be53	; $f81b
+	dc.w	$be61	; $f81d
+jump_table_f825:
+jump_table_fb77:
+jump_table_fbb9:
+	dc.w	$cc1c	; $fbb9
+	dc.w	$cc99	; $fbbb
+	dc.w	$ccba	; $fbbd
+	dc.w	$cc98	; $fbbf
+	dc.w	$cbff	; $fbc1
+	dc.w	$cbe9	; $fbc3
+	dc.w	$cb9d	; $fbc5
+	dc.w	$cbad	; $fbc7
+	dc.w	$cbb8	; $fbc9
+	dc.w	$cc98	; $fbcb
+jump_table_fbc1:
+	dc.w	$cbff	; $fbc1
+	dc.w	$cbe9	; $fbc3
+	dc.w	$cb9d	; $fbc5
+	dc.w	$cbad	; $fbc7
+	dc.w	$cbb8	; $fbc9
+	dc.w	$cc98	; $fbcb
+jump_table_fba1:
+	dc.w	$cdc5	; $fba1
+	dc.w	$cec3	; $fba3
+	dc.w	$cedc	; $fba5
+	dc.w	$cefa	; $fba7
+	dc.w	$cf1d	; $fba9
+	dc.w	$cf2a	; $fbab
+	dc.w	$d2b7	; $fbad
+	dc.w	$d2f1	; $fbaf
+	dc.w	$d310	; $fbb1
+	dc.w	$d345	; $fbb3
+	dc.w	$d37f	; $fbb5
+	dc.w	$d344	; $fbb7
+	dc.w	$cc1c	; $fbb9
+	dc.w	$cc99	; $fbbb
+	dc.w	$ccba	; $fbbd
+	dc.w	$cc98	; $fbbf
+	dc.w	$cbff	; $fbc1
+	dc.w	$cbe9	; $fbc3
+	dc.w	$cb9d	; $fbc5
+	dc.w	$cbad	; $fbc7
+	dc.w	$cbb8	; $fbc9
+	dc.w	$cc98	; $fbcb
+jump_table_fb89:
+	dc.w	$d03b	; $fb89
+	dc.w	$d07a	; $fb8b
+	dc.w	$d091	; $fb8d
+	dc.w	$d0a5	; $fb8f
+	dc.w	$d1b4	; $fb91
+	dc.w	$d1d3	; $fb93
+	dc.w	$d1da	; $fb95
+	dc.w	$d1fc	; $fb97
+	dc.w	$d1d2	; $fb99
+	dc.w	$d288	; $fb9b
+	dc.w	$d291	; $fb9d
+	dc.w	$d2a8	; $fb9f
+	dc.w	$cdc5	; $fba1
+	dc.w	$cec3	; $fba3
+	dc.w	$cedc	; $fba5
+	dc.w	$cefa	; $fba7
+	dc.w	$cf1d	; $fba9
+	dc.w	$cf2a	; $fbab
+	dc.w	$d2b7	; $fbad
+	dc.w	$d2f1	; $fbaf
+	dc.w	$d310	; $fbb1
+	dc.w	$d345	; $fbb3
+	dc.w	$d37f	; $fbb5
+	dc.w	$d344	; $fbb7
+	dc.w	$cc1c	; $fbb9
+	dc.w	$cc99	; $fbbb
+	dc.w	$ccba	; $fbbd
+	dc.w	$cc98	; $fbbf
+	dc.w	$cbff	; $fbc1
+	dc.w	$cbe9	; $fbc3
+	dc.w	$cb9d	; $fbc5
+	dc.w	$cbad	; $fbc7
+	dc.w	$cbb8	; $fbc9
+	dc.w	$cc98	; $fbcb
+jump_table_fb9b:
+	dc.w	$d288	; $fb9b
+	dc.w	$d291	; $fb9d
+	dc.w	$d2a8	; $fb9f
+	dc.w	$cdc5	; $fba1
+	dc.w	$cec3	; $fba3
+	dc.w	$cedc	; $fba5
+	dc.w	$cefa	; $fba7
+	dc.w	$cf1d	; $fba9
+	dc.w	$cf2a	; $fbab
+	dc.w	$d2b7	; $fbad
+	dc.w	$d2f1	; $fbaf
+	dc.w	$d310	; $fbb1
+	dc.w	$d345	; $fbb3
+	dc.w	$d37f	; $fbb5
+	dc.w	$d344	; $fbb7
+	dc.w	$cc1c	; $fbb9
+	dc.w	$cc99	; $fbbb
+	dc.w	$ccba	; $fbbd
+	dc.w	$cc98	; $fbbf
+	dc.w	$cbff	; $fbc1
+	dc.w	$cbe9	; $fbc3
+	dc.w	$cb9d	; $fbc5
+	dc.w	$cbad	; $fbc7
+	dc.w	$cbb8	; $fbc9
+	dc.w	$cc98	; $fbcb
+jump_table_fbad:
+	dc.w	$d2b7	; $fbad
+	dc.w	$d2f1	; $fbaf
+	dc.w	$d310	; $fbb1
+	dc.w	$d345	; $fbb3
+	dc.w	$d37f	; $fbb5
+	dc.w	$d344	; $fbb7
+	dc.w	$cc1c	; $fbb9
+	dc.w	$cc99	; $fbbb
+	dc.w	$ccba	; $fbbd
+	dc.w	$cc98	; $fbbf
+	dc.w	$cbff	; $fbc1
+	dc.w	$cbe9	; $fbc3
+	dc.w	$cb9d	; $fbc5
+	dc.w	$cbad	; $fbc7
+	dc.w	$cbb8	; $fbc9
+	dc.w	$cc98	; $fbcb
+
+jump_table_fd08:
+	dc.w	$e5a8	; $fd08
+	dc.w	$e5a9	; $fd0a
+	dc.w	$e65d	; $fd0c
+	dc.w	$e669	; $fd0e
+	dc.w	$fd68	; $fd10
+	dc.w	$fd68	; $fd12
+	dc.w	$fd68	; $fd14
+	dc.w	$fd68	; $fd16
+	dc.w	$fda8	; $fd18
+	dc.w	$fda8	; $fd1a
+	dc.w	$fdc6	; $fd1c
+	dc.w	$fdd4	; $fd1e
+	dc.w	$fd68	; $fd20
+	dc.w	$fde0	; $fd22
+	dc.w	$fde2	; $fd24
+	dc.w	$fdee	; $fd26
+	dc.w	$fe0c	; $fd28
+	dc.w	$fe1a	; $fd2a
+	dc.w	$fe1c	; $fd2c
+	dc.w	$fe1e	; $fd2e
+	dc.w	$fe20	; $fd30
+	dc.w	$fd96	; $fd32
+	dc.w	$fd96	; $fd34
+	dc.w	$fd96	; $fd36
+	dc.w	$fd96	; $fd38
+	dc.w	$fe3e	; $fd3a
+	dc.w	$fe3e	; $fd3c
+	dc.w	$fe3e	; $fd3e
+	dc.w	$fe3e	; $fd40
+	dc.w	$fda2	; $fd42
+	dc.w	$fe3e	; $fd44
+	dc.w	$fe3e	; $fd46
+	dc.w	$fe3e	; $fd48
+	dc.w	$fe3e	; $fd4a
+	dc.w	$fe3e	; $fd4c
+	dc.w	$fe46	; $fd4e
+	dc.w	$fe46	; $fd50
+	dc.w	$fe3e	; $fd52
+	dc.w	$fe3e	; $fd54
+	dc.w	$fe3e	; $fd56
+	dc.w	$fe3e	; $fd58
+	dc.w	$fe3e	; $fd5a
+	dc.w	$fe3e	; $fd5c
+	dc.w	$fe3e	; $fd5e
+	dc.w	$fe3e	; $fd60
+	dc.w	$fe3e	; $fd62
+	dc.w	$fe3e	; $fd64
+	dc.w	$fe3e	; $fd66
+jump_table_fe52:
+	dc.w	$eb81	; $fe52
+	dc.w	$ec01	; $fe54
+	dc.w	$fb00	; $fe56
+jump_table_fea8:
+	dc.w	$ec8e	; $fea8
+	dc.w	$ecd9	; $feaa
+	dc.w	$ecf1	; $feac
+	dc.w	$ecf2	; $feae
+	dc.w	$0000	; $feb0
+	dc.w	$0000	; $feb2

@@ -3,7 +3,7 @@
 6007: 60 04       BRA    $600D
 6009: 12 07 16 5B LDA    $165B
 600D: 9C          ASLA
-600E: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]
+600E: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=17]
 6010: 8B 07 16 5A INC    $165A
 6014: 8B C4 3F    INC    <$3F
 6017: AB 9F C4    LBSR   $FFDE
@@ -742,3 +742,21 @@
 6749: 63 F4       BNE    $673F
 674B: 0E 70       PULLS  X,Y,U
 674D: 8F          RTS
+jump_table_7f87:
+	dc.w	$6010	; $7f87
+	dc.w	$6024	; $7f89
+	dc.w	$6029	; $7f8b
+	dc.w	$602e	; $7f8d
+	dc.w	$6033	; $7f8f
+	dc.w	$6038	; $7f91
+	dc.w	$603d	; $7f93
+	dc.w	$6042	; $7f95
+	dc.w	$6047	; $7f97
+	dc.w	$6101	; $7f99
+	dc.w	$6070	; $7f9b
+	dc.w	$604c	; $7f9d
+	dc.w	$6112	; $7f9f
+	dc.w	$61ff	; $7fa1
+	dc.w	$60f3	; $7fa3
+	dc.w	$609f	; $7fa5
+	dc.w	$606d	; $7fa7

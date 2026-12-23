@@ -57,17 +57,25 @@ def process(asm_file,rom_file,offset,end_address):
         if "[indirect_jump]" in line:
             base_reg = None
             # detect index register
-            m = re.search("J[SM][RP]\s+\[[AB],(.)\]",line)
+            indirect_jump_re = re.compile("J[SM][RP]\s+\[[AB],(.)\]")
+            m = indirect_jump_re.search(line)
 
             if m:
                 base_reg = m.group(1)
             dest = None
             for j in range(i-1,i-12,-1):
+                if line.startswith("CB91"):
+                    print(asm_lines[j],j)
                 other_line = asm_lines[j]
                 m = re.search("#(jump_table_\w+)",other_line)
                 if m:
                     dest = m.group(1)
                     break
+                else:
+                    if indirect_jump_re.search(other_line):
+                        # while searching, found a previous indirect jump: stop
+                        break
+
 
             table_address = None
             if dest:
@@ -76,11 +84,10 @@ def process(asm_file,rom_file,offset,end_address):
                     continue   # table contents already declared, nothing to do, all good
                 table_address = int(re.search("jump_table_(\w+)",dest).group(1),16)
 
-
             else:
                 for j in range(i-1,i-5,-1):
                     prev = asm_lines[j]
-                    print(prev)
+
                     m = re.search("LD(.)\s+#\$(\w+)",prev)
                     if m:
                         reg = m.group(1)
@@ -91,7 +98,7 @@ def process(asm_file,rom_file,offset,end_address):
                             asm_lines[j] = prev.replace(f"${offset_str}",label)
                             break
                 else:
-                    print(f"Could not find matching {line}")
+                    print(f"{asm_file}: Could not find matching {line}")
 
 
             if table_address:
@@ -152,7 +159,7 @@ def process(asm_file,rom_file,offset,end_address):
 ##                    not_in_listing.add((first_entry,closest_address))
 
                 if nb_entries < 2:
-                    print(f"{label}: no or not enough entries")
+                    print(f"{asm_file}: {label}: no or not enough entries")
                 if "[nb_entries=" not in line:
                     asm_lines[i]  = line.strip()+f" [nb_entries={nb_entries}]\n"
 
@@ -163,7 +170,9 @@ def process(asm_file,rom_file,offset,end_address):
 
             f.write(f"dasm d-{c:04x}.asm,{n:04x},20\n")
 
-    with open(this_dir / (asm_file.stem + "_new.asm"),"w") as f:
+    with open(this_dir / (asm_file.stem + ".asm"),"w") as f:
         f.writelines(asm_lines)
 
 process(this_dir/"../src/main_6809.asm",assets_dir/"rom.bin",offset=0x8000,end_address=0x10000)
+for b in [1,3,7,9]:
+    process(this_dir/f"../src/bank_{b}_6809.asm",assets_dir/f"bank_{b}.bin",offset=0x6000,end_address=0x8000)

@@ -11,9 +11,9 @@
 6019: 13 C4 D4    LDB    <$D4
 601C: 35 09       CMPB   #$09
 601E: 73 60       BEQ    $6080
-6020: 46 7E EC    LDU    #$7EEC
+6020: 46 7E EC    LDU    #jump_table_7eec
 6023: 9C          ASLA
-6024: A8 D8       JMP    [A,U]
+6024: A8 D8       JMP    [A,U]        ; [indirect_jump] [nb_entries=0]
 6026: 40 1C 90    LDD    #$1C90
 6029: 3A 24 C2    STA    #$-3E,X
 602C: 3B 24 CE    STB    #$-32,X
@@ -50,10 +50,10 @@
 607B: 10 03       LDA    #$03
 607D: 3A 24 FC    STA    #$-04,X
 6080: 8F          RTS
-6081: 42 7F 14    LDX    #$7F14
+6081: 42 7F 14    LDX    #jump_table_7f14
 6084: 12 34 33    LDA    #$33,Y
 6087: 9C          ASLA
-6088: A8 A8       JMP    [A,X]
+6088: A8 A8       JMP    [A,X]        ; [indirect_jump] [nb_entries=6]
 608A: 12 34 2D    LDA    #$2D,Y
 608D: 34 74       CMPA   #$74
 608F: 71 13       BLS    $60A4
@@ -148,9 +148,9 @@
 616E: 40 FF A6    LDD    #$FFA6
 6171: 58 34 10    STD    #$10,Y
 6174: 8F          RTS
-6175: 42 7F 26    LDX    #$7F26
+6175: 42 7F 26    LDX    #jump_table_7f26
 6178: 9C          ASLA
-6179: A8 A8       JMP    [A,X]
+6179: A8 A8       JMP    [A,X]        ; [indirect_jump] [nb_entries=0]
 617B: 13 34 02    LDB    #$02,Y
 617E: 35 12       CMPB   #$12
 6180: 63 6E       BNE    $61F0
@@ -316,3 +316,12 @@
 62E7: 73 E6       BEQ    $62CF
 62E9: 42 7F F0    LDX    #$7FF0
 62EC: 68 FF 50    LBRA   $623F
+jump_table_7eec:
+jump_table_7f14:
+	dc.w	$6033	; $7f14
+	dc.w	$6040	; $7f16
+	dc.w	$6080	; $7f18
+	dc.w	$604c	; $7f1a
+	dc.w	$6080	; $7f1c
+	dc.w	$6057	; $7f1e
+jump_table_7f26:
