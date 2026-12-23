@@ -1,4 +1,4 @@
-6000: 12 07 05 04 LDA    $0504
+6000: 12 07 05 04 LDA    $0504	; [global]
 6004: 73 5C       BEQ    $6062
 6006: 13 C4 11    LDB    <$11
 6009: 25 03       ANDB   #$03
@@ -209,10 +209,10 @@
 6206: 3A 07 05 04 STA    $0504
 620A: 40 01 13    LDD    #$0113
 620D: 68 9D BC    LBRA   $FFCC
-6210: 13 07 18 B2 LDB    $18B2
+6210: 13 07 18 B2 LDB    $18B2	; [global]
 6214: 9D          ASLB
-6215: 46 7F 39    LDU    #$7F39
-6218: A8 D9       JMP    [B,U]
+6215: 46 7F 39    LDU    #jump_table_7f39
+6218: A8 D9       JMP    [B,U]	; [indirect_jump] [nb_entries=256]		
 621A: 82 07 18 75 CLR    $1875
 621E: 12 C4 06    LDA    <$06
 6221: 8C          DECA

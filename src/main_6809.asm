@@ -21,8 +21,15 @@
 ;	map(0x0000, 0x03ff).ram();
 ;	map(0x0400, 0x07ff).ram().w(m_palette, FUNC(palette_device::write8)).share("palette");
 ;}
+;
+; there are 16 banks
+;
+; banks which contain code are 1,3,7,9,10,12,13,14,15. Only 1,3,7,9 are referenced/called
+; explicitly
+
 
 watchdog_3f88 = $3f88
+current_bank_ba = $ba
 
 8000: 10 12       LDA    #$12
 8002: 3A 07 7C 00 STA    $7C00
@@ -66,7 +73,7 @@ watchdog_3f88 = $3f88
 8058: 58 21       STD    ,X++
 805A: 4C 5F FF    CMPX   #$5FFF
 805D: 72 F9       BCS    $8058
-805F: 38 A0       SETLN  #$A0
+805F: 38 A0       SETLN  #$A0		; bit 5 switches memory/color
 8061: 43 07 3F 88 LDX    watchdog_3f88
 8065: 42 00 00    LDX    #$0000
 8068: 58 21       STD    ,X++
@@ -218,7 +225,7 @@ watchdog_3f88 = $3f88
 81CC: 38 80       SETLN  #$80
 81CE: 44 EF 26    LDY    #$EF26
 81D1: 10 80       LDA    #$80
-81D3: 3A C4 BA    STA    <$BA
+81D3: 3A C4 BA    STA    <current_bank_ba
 81D6: 42 80 00    LDX    #$8000
 81D9: 40 00 00    LDD    #$0000
 81DC: 58 C4 AD    STD    <$AD
@@ -226,12 +233,12 @@ watchdog_3f88 = $3f88
 81E2: 0C 06       PUSHS  D
 81E4: 0E 40       PULLS  U
 81E6: 12 07 3F 88 LDA    watchdog_3f88
-81EA: 39 C4 BA    SETLN  <$BA
-81ED: 8B C4 BA    INC    <$BA
+81EA: 39 C4 BA    SETLN  <current_bank_ba
+81ED: 8B C4 BA    INC    <current_bank_ba
 81F0: AB 00 E8    LBSR   $82DB
 81F3: 0A D7       LEAU   D,U
 81F5: 12 07 3F 88 LDA    watchdog_3f88
-81F9: 12 C4 BA    LDA    <$BA
+81F9: 12 C4 BA    LDA    <current_bank_ba
 81FC: 34 8C       CMPA   #$8C
 81FE: 63 E6       BNE    $81E6
 8200: 0C 40       PUSHS  U
@@ -301,8 +308,8 @@ watchdog_3f88 = $3f88
 82A7: 3A 07 3D 80 STA    $3D80
 82AB: 3B 07 3F 00 STB    $3F00
 82AF: 10 80       LDA    #$80
-82B1: 3A C4 BA    STA    <$BA
-82B4: 39 C4 BA    SETLN  <$BA
+82B1: 3A C4 BA    STA    <current_bank_ba
+82B4: 39 C4 BA    SETLN  <current_bank_ba
 82B7: 80          CLRA
 82B8: 46 00 00    LDU    #$0000
 82BB: 42 00 00    LDX    #$0000
@@ -350,7 +357,7 @@ watchdog_3f88 = $3f88
 831D: 62 E3       BCC    $8302
 831F: 60 F5       BRA    $8316
 8321: 42 EF 4A    LDX    #$EF4A
-8324: A8 A8       JMP    [A,X]
+8324: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 8326: 12 07 3F 88 LDA    watchdog_3f88
 832A: 80          CLRA
 832B: 42 04 40    LDX    #$0440
@@ -621,8 +628,9 @@ watchdog_3f88 = $3f88
 85BF: 82 C4 DD    CLR    <$DD
 85C2: AB 01 92    LBSR   $8757
 85C5: 9F          RTI
+
 85C6: 38 81       SETLN  #$81
-85C8: AB DA 35    LBSR   $6000
+85C8: AB DA 35    LBSR   lb1_6000
 85CB: 38 80       SETLN  #$80
 85CD: 60 E0       BRA    $85AF
 85CF: 12 C4 06    LDA    <$06
@@ -630,9 +638,9 @@ watchdog_3f88 = $3f88
 85D3: 42 F3 49    LDX    #jump_table_f349
 85D6: A9 A8       JSR    [A,X]	; [indirect_jump] [nb_entries=256]
 85D8: 10 83       LDA    #$83
-85DA: 3A C4 BA    STA    <$BA
-85DD: 39 C4 BA    SETLN  <$BA
-85E0: AB DA 1D    LBSR   $6000
+85DA: 3A C4 BA    STA    <current_bank_ba
+85DD: 39 C4 BA    SETLN  <current_bank_ba
+85E0: AB DA 1D    LBSR   lb3_6000
 85E3: 8F          RTS
 85E4: 12 07 3F 87 LDA    $3F87
 85E8: 83          COMA
@@ -901,8 +909,8 @@ watchdog_3f88 = $3f88
 888E: 4C 1A 40    CMPX   #$1A40
 8891: 72 F7       BCS    $888A
 8893: 10 80       LDA    #$80
-8895: 3A C4 BA    STA    <$BA
-8898: 39 C4 BA    SETLN  <$BA
+8895: 3A C4 BA    STA    <current_bank_ba
+8898: 39 C4 BA    SETLN  <current_bank_ba
 889B: 42 00 00    LDX    #$0000
 889E: 58 21       STD    ,X++
 88A0: 58 21       STD    ,X++
@@ -966,7 +974,7 @@ watchdog_3f88 = $3f88
 8924: 12 C4 09    LDA    <$09
 8927: 9C          ASLA
 8928: 42 F3 53    LDX    #$F353
-892B: A8 A8       JMP    [A,X]
+892B: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 892D: 42 00 00    LDX    #$0000
 8930: 40 00 00    LDD    #$0000
 8933: 58 21       STD    ,X++
@@ -1080,9 +1088,9 @@ watchdog_3f88 = $3f88
 8A4A: 8F          RTS
 8A4B: 68 FE 99    LBRA   $88E7
 8A4E: 10 83       LDA    #$83
-8A50: 3A C4 BA    STA    <$BA
-8A53: 39 C4 BA    SETLN  <$BA
-8A56: AB D7 B7    LBSR   $6210
+8A50: 3A C4 BA    STA    <current_bank_ba
+8A53: 39 C4 BA    SETLN  <current_bank_ba
+8A56: AB D7 B7    LBSR   lb3_6210
 8A59: 82 07 05 24 CLR    $0524
 8A5D: 8B C4 1C    INC    <$1C
 8A60: 8B C4 09    INC    <$09
@@ -1090,9 +1098,9 @@ watchdog_3f88 = $3f88
 8A64: 8B 07 05 24 INC    $0524
 8A68: 8F          RTS
 8A69: 10 83       LDA    #$83
-8A6B: 3A C4 BA    STA    <$BA
-8A6E: 39 C4 BA    SETLN  <$BA
-8A71: AB D7 9C    LBSR   $6210
+8A6B: 3A C4 BA    STA    <current_bank_ba
+8A6E: 39 C4 BA    SETLN  <current_bank_ba
+8A71: AB D7 9C    LBSR   lb3_6210
 8A74: 12 07 18 B2 LDA    $18B2
 8A78: 34 05       CMPA   #$05
 8A7A: 63 13       BNE    $8A8F
@@ -1395,9 +1403,9 @@ watchdog_3f88 = $3f88
 8DA4: 58 C4 0B    STD    <$0B
 8DA7: AB 02 C6    LBSR   $9070
 8DAA: 10 89       LDA    #$89
-8DAC: 3A C4 BA    STA    <$BA
-8DAF: 39 C4 BA    SETLN  <$BA
-8DB2: AB D2 4B    LBSR   $6000
+8DAC: 3A C4 BA    STA    <current_bank_ba
+8DAF: 39 C4 BA    SETLN  <current_bank_ba
+8DB2: AB D2 4B    LBSR   lb9_6000
 8DB5: 12 C4 0C    LDA    <$0C
 8DB8: 34 05       CMPA   #$05
 8DBA: 63 0C       BNE    $8DC8
@@ -1524,9 +1532,9 @@ watchdog_3f88 = $3f88
 8EF9: 3A C4 3C    STA    <$3C
 8EFC: AB F9 32    LBSR   $8831
 8EFF: 10 87       LDA    #$87
-8F01: 3A C4 BA    STA    <$BA
-8F04: 39 C4 BA    SETLN  <$BA
-8F07: 42 6A 1B    LDX    #$6A1B
+8F01: 3A C4 BA    STA    <current_bank_ba
+8F04: 39 C4 BA    SETLN  <current_bank_ba
+8F07: 42 6A 1B    LDX    $6A1B
 8F0A: 12 C4 D4    LDA    <$D4
 8F0D: 9C          ASLA
 8F0E: 43 A0       LDX    A,X
@@ -1544,7 +1552,7 @@ watchdog_3f88 = $3f88
 8F2A: 12 C4 D4    LDA    <$D4
 8F2D: 9C          ASLA
 8F2E: 42 F3 89    LDX    #$F389
-8F31: A8 A8       JMP    [A,X]
+8F31: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 8F33: 12 C4 D4    LDA    <$D4
 8F36: 34 08       CMPA   #$08
 8F38: 73 03       BEQ    $8F3D
@@ -1836,7 +1844,7 @@ watchdog_3f88 = $3f88
 91FD: 12 C4 09    LDA    <$09
 9200: 9C          ASLA
 9201: 42 F3 AF    LDX    #$F3AF
-9204: A8 A8       JMP    [A,X]
+9204: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 9206: 12 C4 3D    LDA    <$3D
 9209: 63 40       BNE    $924B
 920B: 13 C4 3B    LDB    <$3B
@@ -2022,9 +2030,9 @@ watchdog_3f88 = $3f88
 93E5: 28 F0       BITA   #$F0
 93E7: 63 13       BNE    $93FC
 93E9: 10 83       LDA    #$83
-93EB: 3A C4 BA    STA    <$BA
-93EE: 39 C4 BA    SETLN  <$BA
-93F1: AB CE 1C    LBSR   $6210
+93EB: 3A C4 BA    STA    <current_bank_ba
+93EE: 39 C4 BA    SETLN  <current_bank_ba
+93F1: AB CE 1C    LBSR   lb3_6210
 93F4: 12 07 18 B2 LDA    $18B2
 93F8: 34 05       CMPA   #$05
 93FA: 63 1D       BNE    $9419
@@ -2097,7 +2105,7 @@ watchdog_3f88 = $3f88
 94C7: 12 C4 0F    LDA    <$0F
 94CA: 9C          ASLA
 94CB: 46 F3 C1    LDU    #$F3C1
-94CE: A8 D8       JMP    [A,U]
+94CE: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 94D0: 12 C4 3D    LDA    <$3D
 94D3: 63 03       BNE    $94D8
 94D5: AB 56 64    LBSR   $EB3C
@@ -2309,8 +2317,8 @@ watchdog_3f88 = $3f88
 96CB: 89          INCA
 96CC: 89          INCA
 96CD: 12 B0       LDA    A,Y
-96CF: 3A C4 BA    STA    <$BA
-96D2: 39 C4 BA    SETLN  <$BA
+96CF: 3A C4 BA    STA    <current_bank_ba
+96D2: 39 C4 BA    SETLN  <current_bank_ba
 96D5: 3F B5       TFR    U,Y
 96D7: 0E 40       PULLS  U
 96D9: 12 24 02    LDA    #$02,X
@@ -2510,7 +2518,7 @@ watchdog_3f88 = $3f88
 98D7: 12 07 16 4A LDA    $164A
 98DB: 9C          ASLA
 98DC: 42 F4 78    LDX    #$F478
-98DF: A8 A8       JMP    [A,X]
+98DF: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 98E1: 10 04       LDA    #$04
 98E3: 3A C4 AA    STA    <$AA
 98E6: 42 05 82    LDX    #$0582
@@ -2628,7 +2636,7 @@ watchdog_3f88 = $3f88
 9A13: 12 C4 D4    LDA    <$D4
 9A16: 8C          DECA
 9A17: 9C          ASLA
-9A18: A8 D8       JMP    [A,U]
+9A18: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 9A1A: 41 07 16 22 LDD    $1622
 9A1E: 55 07 16 40 ADDD   $1640
 9A22: 75 07       BMI    $9A2B
@@ -2689,7 +2697,7 @@ watchdog_3f88 = $3f88
 9AC2: 12 07 16 5A LDA    $165A
 9AC6: 9C          ASLA
 9AC7: 42 F5 32    LDX    #$F532
-9ACA: A8 A8       JMP    [A,X]
+9ACA: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 9ACC: 12 07 16 3A LDA    $163A
 9AD0: 73 03       BEQ    $9AD5
 9AD2: 68 FF BC    LBRA   $9A91
@@ -2861,7 +2869,7 @@ watchdog_3f88 = $3f88
 9CC1: 12 07 16 5B LDA    $165B
 9CC5: 9C          ASLA
 9CC6: 46 F5 92    LDU    #$F592
-9CC9: A8 D8       JMP    [A,U]
+9CC9: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 9CCB: 8B 07 16 5B INC    $165B
 9CCF: 8B 07 16 5A INC    $165A
 9CD3: 68 00 5C    LBRA   $9D32
@@ -2903,7 +2911,7 @@ watchdog_3f88 = $3f88
 9D45: 13 07 16 4D LDB    $164D
 9D49: 42 F5 54    LDX    #$F554
 9D4C: 9D          ASLB
-9D4D: A8 A9       JMP    [B,X]
+9D4D: A8 A9       JMP    [B,X]	; [indirect_jump] [nb_entries=256]		
 9D4F: 10 3F       LDA    #$3F
 9D51: 3A 07 16 4E STA    $164E
 9D55: 10 02       LDA    #$02
@@ -2949,8 +2957,8 @@ watchdog_3f88 = $3f88
 9DD0: 8F          RTS
 9DD1: 12 07 18 B0 LDA    $18B0
 9DD5: 9C          ASLA
-9DD6: 46 F5 5C    LDU    #$F55C
-9DD9: A8 D8       JMP    [A,U]
+9DD6: 46 F5 5C    LDU    #jump_table_f55c
+9DD9: A8 D8       JMP    [A,U]		; [indirect_jump] [nb_entries=256]		
 9DDB: 12 07 16 37 LDA    $1637
 9DDF: 7B FF EF    LBEQ   $9DD1
 9DE2: 12 07 16 3A LDA    $163A
@@ -2988,9 +2996,9 @@ watchdog_3f88 = $3f88
 9E3E: 68 FC 5C    LBRA   $9A9D
 9E41: 8F          RTS
 9E42: 12 07 16 5A LDA    $165A
-9E46: 46 F5 62    LDU    #$F562
+9E46: 46 F5 62    LDU    #jump_table_f562
 9E49: 9C          ASLA
-9E4A: A8 D8       JMP    [A,U]
+9E4A: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 9E4C: 12 07 16 4D LDA    $164D
 9E50: 63 EF       BNE    $9E41
 9E52: 8B 07 16 5A INC    $165A
@@ -3081,9 +3089,9 @@ watchdog_3f88 = $3f88
 9F4A: 73 FA       BEQ    $9F46
 9F4C: 46 07 00    LDU    #$0700
 9F4F: 12 54 17    LDA    #$17,U
-9F52: 44 F3 F9    LDY    #$F3F9
+9F52: 44 F3 F9    LDY    #jump_table_f3f9
 9F55: 9C          ASLA
-9F56: A8 B8       JMP    [A,Y]
+9F56: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
 9F58: 12 54 35    LDA    #$35,U
 9F5B: 63 23       BNE    $9F80
 9F5D: 82 C4 DF    CLR    <$DF
@@ -3372,12 +3380,12 @@ A242: 42 09 00    LDX    #$0900
 A245: 12 24 3C    LDA    #$3C,X
 A248: 63 42       BNE    $A28C
 A24A: 10 83       LDA    #$83
-A24C: 3A C4 BA    STA    <$BA
-A24F: 39 C4 BA    SETLN  <$BA
-A252: AB BF 44    LBSR   $6199
+A24C: 3A C4 BA    STA    <current_bank_ba
+A24F: 39 C4 BA    SETLN  <current_bank_ba
+A252: AB BF 44    LBSR   lb3_6199
 A255: 10 8A       LDA    #$8A
-A257: 3A C4 BA    STA    <$BA
-A25A: 39 C4 BA    SETLN  <$BA
+A257: 3A C4 BA    STA    <current_bank_ba
+A25A: 39 C4 BA    SETLN  <current_bank_ba
 A25D: 45 24 39    LDY    #$39,X
 A260: 73 2A       BEQ    $A28C
 A262: 12 34 18    LDA    #$18,Y
@@ -3575,8 +3583,8 @@ A474: 73 0C       BEQ    $A482
 A476: 8C          DECA
 A477: 46 F5 D5    LDU    #$F5D5
 A47A: 12 D0       LDA    A,U
-A47C: 3A C4 BA    STA    <$BA
-A47F: 39 C4 BA    SETLN  <$BA
+A47C: 3A C4 BA    STA    <current_bank_ba
+A47F: 39 C4 BA    SETLN  <current_bank_ba
 A482: 8F          RTS
 A483: 42 F5 9B    LDX    #$F59B
 A486: 12 C4 D4    LDA    <$D4
@@ -3985,9 +3993,9 @@ A951: 13 07 16 33 LDB    $1633
 A955: 80          CLRA
 A956: 58 07 18 F6 STD    $18F6
 A95A: 12 C4 D4    LDA    <$D4
-A95D: 46 F6 55    LDU    #$F655
+A95D: 46 F6 55    LDU    #jump_table_f655
 A960: 9C          ASLA
-A961: A8 D8       JMP    [A,U]
+A961: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 A963: 41 07 18 F6 LDD    $18F6
 A967: 58 C4 AF    STD    <$AF
 A96A: AB EF 74    LBSR   $98E1
@@ -4342,12 +4350,12 @@ AD79: 81          CLRB
 AD7A: 58 C4 CD    STD    <$CD
 AD7D: 8F          RTS
 AD7E: 10 A4       LDA    #$A4
-AD80: 3A C4 BA    STA    <$BA
-AD83: 39 C4 BA    SETLN  <$BA
+AD80: 3A C4 BA    STA    <current_bank_ba
+AD83: 39 C4 BA    SETLN  <current_bank_ba
 AD86: AA 15       BSR    $AD9D
 AD88: 10 80       LDA    #$80
-AD8A: 3A C4 BA    STA    <$BA
-AD8D: 39 C4 BA    SETLN  <$BA
+AD8A: 3A C4 BA    STA    <current_bank_ba
+AD8D: 39 C4 BA    SETLN  <current_bank_ba
 AD90: 12 C4 C0    LDA    <$C0
 AD93: 7B D7 5F    LBEQ   $84F5
 AD96: AB D9 BE    LBSR   $8757
@@ -4439,14 +4447,14 @@ AE4F: 12 C4 06    LDA    <$06
 AE52: 34 04       CMPA   #$04
 AE54: 63 14       BNE    $AE6A
 AE56: 10 A4       LDA    #$A4
-AE58: 3A C4 BA    STA    <$BA
-AE5B: 39 C4 BA    SETLN  <$BA
+AE58: 3A C4 BA    STA    <current_bank_ba
+AE5B: 39 C4 BA    SETLN  <current_bank_ba
 AE5E: 12 C4 D4    LDA    <$D4
 AE61: 73 07       BEQ    $AE6A
 AE63: 8C          DECA
 AE64: 9C          ASLA
-AE65: 42 F6 93    LDX    #$F693
-AE68: A8 A8       JMP    [A,X]
+AE65: 42 F6 93    LDX    #jump_table_f693
+AE68: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 AE6A: 8F          RTS
 AE6B: 42 78 D4    LDX    #$78D4
 AE6E: 46 03 FC    LDU    #$03FC
@@ -4525,8 +4533,8 @@ AF26: 80          CLRA
 AF27: 3A C4 BE    STA    <$BE
 AF2A: 8F          RTS
 AF2B: 11 A4       LDB    #$A4
-AF2D: 3B C4 BA    STB    <$BA
-AF30: 39 C4 BA    SETLN  <$BA
+AF2D: 3B C4 BA    STB    <current_bank_ba
+AF30: 39 C4 BA    SETLN  <current_bank_ba
 AF33: 42 78 D8    LDX    #$78D8
 AF36: 46 02 88    LDU    #$0288
 AF39: 10 03       LDA    #$03
@@ -4575,8 +4583,8 @@ AF8E: 32 07 05 47 ORA    $0547
 AF92: 3A 07 05 47 STA    $0547
 AF96: 8F          RTS
 AF97: 11 A0       LDB    #$A0
-AF99: 3B C4 BA    STB    <$BA
-AF9C: 39 C4 BA    SETLN  <$BA
+AF99: 3B C4 BA    STB    <current_bank_ba
+AF9C: 39 C4 BA    SETLN  <current_bank_ba
 AF9F: 12 07 05 4D LDA    $054D
 AFA3: 73 63       BEQ    $B008
 AFA5: 8C          DECA
@@ -4643,8 +4651,8 @@ B036: 3A C4 AB    STA    <$AB
 B039: 8F          RTS
 B03A: 0C 02       PUSHS  A
 B03C: 10 83       LDA    #$83
-B03E: 3A C4 BA    STA    <$BA
-B041: 39 C4 BA    SETLN  <$BA
+B03E: 3A C4 BA    STA    <current_bank_ba
+B041: 39 C4 BA    SETLN  <current_bank_ba
 B044: 0E 82       PULLS  A,PC
 B046: AB 05 D0    LBSR   $B619
 B049: AB 05 2A    LBSR   $B576
@@ -4756,14 +4764,14 @@ B179: 8E 07 16 33 DEC    $1633
 B17D: 6B FF 16    LBNE   $B096
 B180: 8F          RTS
 B181: 12 C4 D4    LDA    <$D4
-B184: 46 F6 E7    LDU    #$F6E7
+B184: 46 F6 E7    LDU    #jump_table_f6e7
 B187: 9C          ASLA
-B188: A8 D8       JMP    [A,U]
+B188: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 B18A: 43 07 16 2E LDX    $162E
 B18E: 12 24 17    LDA    #$17,X
 B191: 9C          ASLA
-B192: 46 F6 C7    LDU    #$F6C7
-B195: A8 D8       JMP    [A,U]
+B192: 46 F6 C7    LDU    #jump_table_f6c7
+B195: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 B197: 47 24 19    LDU    #$19,X
 B19A: 73 09       BEQ    $B1A5
 B19C: AB 23 1F    LBSR   $D4BE
@@ -4814,9 +4822,9 @@ B20B: 8B 24 17    INC    #$17,X
 B20E: 8F          RTS
 B20F: 12 C4 AA    LDA    <$AA
 B212: 73 FA       BEQ    $B20E
-B214: 46 F7 E7    LDU    #$F7E7
+B214: 46 F7 E7    LDU    #jump_table_f7e7
 B217: 9C          ASLA
-B218: A8 D8       JMP    [A,U]
+B218: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 B21A: AB 13 F8    LBSR   $C615
 B21D: AB 0C 33    LBSR   $BE53
 B220: 12 07 16 4E LDA    $164E
@@ -4869,7 +4877,7 @@ B29C: 58 24 19    STD    #$19,X
 B29F: 12 07 18 AB LDA    $18AB
 B2A3: 44 F6 D5    LDY    #$F6D5
 B2A6: 9C          ASLA
-B2A7: A8 B8       JMP    [A,Y]
+B2A7: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
 B2A9: 41 24 08    LDD    #$08,X
 B2AC: 4A 00 A0    CMPD   #$00A0
 B2AF: 6A FD 94    LBCC   $B046
@@ -4916,7 +4924,7 @@ B31C: 43 07 16 2E LDX    $162E
 B320: 44 F6 DF    LDY    #$F6DF
 B323: 12 24 17    LDA    #$17,X
 B326: 9C          ASLA
-B327: A8 B8       JMP    [A,Y]
+B327: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
 B329: 8B 24 17    INC    #$17,X
 B32C: 41 24 0E    LDD    #$0E,X
 B32F: 34 65       CMPA   #$65
@@ -4959,7 +4967,7 @@ B390: 44 F6 FB    LDY    #$F6FB
 B393: 12 24 08    LDA    #$08,X
 B396: 8C          DECA
 B397: 9C          ASLA
-B398: A8 B8       JMP    [A,Y]
+B398: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
 B39A: 46 5C 18    LDU    #$5C18
 B39D: 12 07 16 30 LDA    $1630
 B3A1: 8C          DECA
@@ -5003,7 +5011,7 @@ B3F2: AB FF A5    LBSR   $B39A
 B3F5: 12 24 07    LDA    #$07,X
 B3F8: 9C          ASLA
 B3F9: 44 F7 05    LDY    #$F705
-B3FC: A8 B8       JMP    [A,Y]
+B3FC: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
 B3FE: 0A 54 08    LEAU   #$08,U
 B401: AB FF C7    LBSR   $B3CB
 B404: AB 00 5F    LBSR   $B466
@@ -5347,7 +5355,7 @@ B755: 12 24 35    LDA    #$35,X
 B758: 89          INCA
 B759: 9C          ASLA
 B75A: 46 F7 C1    LDU    #$F7C1
-B75D: A8 D8       JMP    [A,U]
+B75D: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 B75F: 46 0A 00    LDU    #$0A00
 B762: 12 54 00    LDA    #$00,U
 B765: 63 4D       BNE    $B7B4
@@ -5608,7 +5616,7 @@ B9EE: 8F          RTS
 B9EF: 12 24 20    LDA    #$20,X
 B9F2: 9C          ASLA
 B9F3: 46 F7 C7    LDU    #$F7C7
-B9F6: A8 D8       JMP    [A,U]
+B9F6: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 B9F8: 8E 24 20    DEC    #$20,X
 B9FB: 12 24 36    LDA    #$36,X
 B9FE: 73 03       BEQ    $BA03
@@ -5623,7 +5631,7 @@ BA14: 82 24 38    CLR    #$38,X
 BA17: 12 24 21    LDA    #$21,X
 BA1A: 9C          ASLA
 BA1B: 46 F7 BB    LDU    #$F7BB
-BA1E: A8 D8       JMP    [A,U]
+BA1E: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 BA20: 8F          RTS
 BA21: 13 24 38    LDB    #$38,X
 BA24: 35 0E       CMPB   #$0E
@@ -5691,12 +5699,12 @@ BABC: AB FF 62    LBSR   $BA21
 BABF: 42 F7 0D    LDX    #$F70D
 BAC2: 8C          DECA
 BAC3: 9C          ASLA
-BAC4: A8 A8       JMP    [A,X]
+BAC4: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 BAC6: 12 07 16 28 LDA    $1628
 BACA: 24 0F       ANDA   #$0F
 BACC: 42 F7 E7    LDX    #$F7E7
 BACF: 9C          ASLA
-BAD0: A8 A8       JMP    [A,X]
+BAD0: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 BAD2: 12 54 33    LDA    #$33,U
 BAD5: 34 04       CMPA   #$04
 BAD7: 72 03       BCS    $BADC
@@ -5734,7 +5742,7 @@ BB22: 73 F1       BEQ    $BB15
 BB24: 12 24 38    LDA    #$38,X
 BB27: 9C          ASLA
 BB28: 44 F8 2F    LDY    #$F82F
-BB2B: A8 B8       JMP    [A,Y]
+BB2B: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
 BB2D: 80          CLRA
 BB2E: 81          CLRB
 BB2F: 58 24 2A    STD    #$2A,X
@@ -5948,7 +5956,7 @@ BD32: 61 15       BHI    $BD49
 BD34: 46 F6 B9    LDU    #$F6B9
 BD37: 1C 12       SUBA   #$12
 BD39: 9C          ASLA
-BD3A: A8 D8       JMP    [A,U]
+BD3A: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 BD3C: AB 2D 76    LBSR   $EAB5
 BD3F: 60 08       BRA    $BD49
 BD41: AB 2D 53    LBSR   $EA97
@@ -6112,13 +6120,13 @@ BECE: 93          LSRA
 BECF: 24 03       ANDA   #$03
 BED1: 9C          ASLA
 BED2: 46 F7 D7    LDU    #$F7D7
-BED5: A8 D8       JMP    [A,U]
+BED5: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 BED7: 47 07 16 2E LDU    $162E
 BEDB: 12 54 18    LDA    #$18,U
 BEDE: 73 06       BEQ    $BEE6
 BEE0: 44 F6 BF    LDY    #$F6BF
 BEE3: 9C          ASLA
-BEE4: A8 B8       JMP    [A,Y]
+BEE4: A8 B8       JMP    [A,Y]	; [indirect_jump] [nb_entries=256]		
 BEE6: 12 54 22    LDA    #$22,U
 BEE9: 34 01       CMPA   #$01
 BEEB: 63 16       BNE    $BF03
@@ -6149,7 +6157,7 @@ BF24: 93          LSRA
 BF25: 24 03       ANDA   #$03
 BF27: 9C          ASLA
 BF28: 46 F7 DF    LDU    #$F7DF
-BF2B: A8 D8       JMP    [A,U]
+BF2B: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 BF2D: 47 07 16 2E LDU    $162E
 BF31: 12 54 22    LDA    #$22,U
 BF34: 34 02       CMPA   #$02
@@ -6184,7 +6192,7 @@ BF7B: 12 07 16 46 LDA    $1646
 BF7F: 24 03       ANDA   #$03
 BF81: 9C          ASLA
 BF82: 46 F7 B3    LDU    #$F7B3
-BF85: A8 D8       JMP    [A,U]
+BF85: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 BF87: 40 FF 00    LDD    #$FF00
 BF8A: 58 24 0B    STD    #$0B,X
 BF8D: AB FE CA    LBSR   $BE5A
@@ -7089,7 +7097,7 @@ C883: 75 0A       BMI    $C88F
 C885: 8B 07 16 31 INC    $1631
 C889: 46 F8 0F    LDU    #$F80F
 C88C: 9C          ASLA
-C88D: A8 D8       JMP    [A,U]
+C88D: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 C88F: 8F          RTS
 C890: 82 24 3B    CLR    #$3B,X
 C893: 5B 07 18 FC STU    $18FC
@@ -7261,7 +7269,7 @@ CA56: 8B 07 16 31 INC    $1631
 CA5A: 8F          RTS
 CA5B: 46 F8 25    LDU    #$F825
 CA5E: 9C          ASLA
-CA5F: A8 D8       JMP    [A,U]
+CA5F: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 CA61: 12 07 16 4D LDA    $164D
 CA65: 8C          DECA
 CA66: 63 03       BNE    $CA6B
@@ -7303,8 +7311,8 @@ CAC0: 61 D3       BHI    $CA95
 CAC2: 82 54 00    CLR    #$00,U
 CAC5: 60 CE       BRA    $CA95
 CAC7: 11 85       LDB    #$85
-CAC9: 3B C4 BA    STB    <$BA
-CACC: 39 C4 BA    SETLN  <$BA
+CAC9: 3B C4 BA    STB    <current_bank_ba
+CACC: 39 C4 BA    SETLN  <current_bank_ba
 CACF: 8F          RTS
 CAD0: 12 C4 D4    LDA    <$D4
 CAD3: 34 09       CMPA   #$09
@@ -7380,15 +7388,15 @@ CB7F: 34 09       CMPA   #$09
 CB81: 73 F8       BEQ    $CB7B
 CB83: 9C          ASLA
 CB84: 42 FB 77    LDX    #$FB77
-CB87: A8 A8       JMP    [A,X]
+CB87: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 CB89: 12 07 18 A8 LDA    $18A8
 CB8D: 9C          ASLA
 CB8E: 46 FB B9    LDU    #$FBB9
-CB91: A8 D8       JMP    [A,U]
+CB91: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 CB93: 12 07 18 A8 LDA    $18A8
 CB97: 9C          ASLA
 CB98: 46 FB C1    LDU    #$FBC1
-CB9B: A8 D8       JMP    [A,U]
+CB9B: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 CB9D: 46 0D 00    LDU    #$0D00
 CBA0: 41 54 12    LDD    #$12,U
 CBA3: 63 07       BNE    $CBAC
@@ -7599,7 +7607,7 @@ CDB9: 60 C8       BRA    $CD83
 CDBB: 12 07 18 A8 LDA    $18A8
 CDBF: 9C          ASLA
 CDC0: 46 FB A1    LDU    #$FBA1
-CDC3: A8 D8       JMP    [A,U]
+CDC3: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 CDC5: 40 76 00    LDD    #$7600
 CDC8: 58 C4 B8    STD    <$B8
 CDCB: 46 0B C0    LDU    #$0BC0
@@ -7831,7 +7839,7 @@ D030: 8F          RTS
 D031: 12 07 18 A8 LDA    $18A8
 D035: 9C          ASLA
 D036: 46 FB 89    LDU    #$FB89
-D039: A8 D8       JMP    [A,U]
+D039: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 D03B: 41 07 05 52 LDD    $0552
 D03F: 4A 00 D0    CMPD   #$00D0
 D042: 72 35       BCS    $D079
@@ -8048,7 +8056,7 @@ D27B: 68 18 14    LBRA   $EA92
 D27E: 12 07 18 A8 LDA    $18A8
 D282: 9C          ASLA
 D283: 46 FB 9B    LDU    #$FB9B
-D286: A8 D8       JMP    [A,U]
+D286: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 D288: 8B 07 18 A8 INC    $18A8
 D28C: 82 07 18 A9 CLR    $18A9
 D290: 8F          RTS
@@ -8064,7 +8072,7 @@ D2A8: 8F          RTS
 D2A9: 12 07 18 A8 LDA    $18A8
 D2AD: 9C          ASLA
 D2AE: 46 FB AD    LDU    #$FBAD
-D2B1: A8 D8       JMP    [A,U]
+D2B1: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=256]		
 D2B3: 58 54 0B    STD    #$0B,U
 D2B6: 8F          RTS
 D2B7: 8B 07 18 A8 INC    $18A8
@@ -8155,8 +8163,8 @@ D399: 5B C4 AD    STU    <$AD
 D39C: 46 51 BC    LDU    #$51BC
 D39F: 5B C4 AF    STU    <$AF
 D3A2: 10 80       LDA    #$80
-D3A4: 3A C4 BA    STA    <$BA
-D3A7: 39 C4 BA    SETLN  <$BA
+D3A4: 3A C4 BA    STA    <current_bank_ba
+D3A7: 39 C4 BA    SETLN  <current_bank_ba
 D3AA: AB D9 61    LBSR   $AD0E
 D3AD: 40 03 02    LDD    #$0302
 D3B0: 58 C4 AA    STD    <$AA
@@ -8275,8 +8283,8 @@ D4DE: 43 07 18 F0 LDX    $18F0
 D4E2: 45 07 18 F2 LDY    $18F2
 D4E6: 8F          RTS
 D4E7: 10 87       LDA    #$87
-D4E9: 3A C4 BA    STA    <$BA
-D4EC: 39 C4 BA    SETLN  <$BA
+D4E9: 3A C4 BA    STA    <current_bank_ba
+D4EC: 39 C4 BA    SETLN  <current_bank_ba
 D4EF: 12 07 05 06 LDA    $0506
 D4F3: 73 2A       BEQ    $D51F
 D4F5: 12 C4 D4    LDA    <$D4
@@ -10293,7 +10301,7 @@ E96A: 5B 24 39    STU    #$39,X
 E96D: 60 C0       BRA    $E92F
 E96F: 38 81       SETLN  #$81
 E971: AB 7D 86    LBSR   $66FA
-E974: 39 C4 BA    SETLN  <$BA
+E974: 39 C4 BA    SETLN  <current_bank_ba
 E977: 8F          RTS
 E978: 0C 70       PUSHS  U,Y,X
 E97A: 42 05 5C    LDX    #$055C
@@ -10518,7 +10526,7 @@ EB75: 68 FE 7E    LBRA   $E9F6
 EB78: 42 FE 52    LDX    #$FE52
 EB7B: 12 C4 0C    LDA    <$0C
 EB7E: 9C          ASLA
-EB7F: A8 A8       JMP    [A,X]
+EB7F: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=256]		
 EB81: 80          CLRA
 EB82: 3A 07 05 3C STA    $053C
 EB86: 8B 07 05 24 INC    $0524
@@ -10526,8 +10534,8 @@ EB8A: AB 9D 1B    LBSR   $88A8
 EB8D: 42 60 D4    LDX    #$60D4
 EB90: AB C1 D8    LBSR   $AD6B
 EB93: 10 89       LDA    #$89
-EB95: 3A C4 BA    STA    <$BA
-EB98: 39 C4 BA    SETLN  <$BA
+EB95: 3A C4 BA    STA    <current_bank_ba
+EB98: 39 C4 BA    SETLN  <current_bank_ba
 EB9B: AB AC 9C    LBSR   $983A
 EB9E: AB 9C B2    LBSR   $8853
 EBA1: AB 9C C1    LBSR   $8865
@@ -10628,8 +10636,8 @@ EC96: AB 9C 0F    LBSR   $88A8
 EC99: 42 60 C2    LDX    #$60C2
 EC9C: AB C0 CC    LBSR   $AD6B
 EC9F: 10 89       LDA    #$89
-ECA1: 3A C4 BA    STA    <$BA
-ECA4: 39 C4 BA    SETLN  <$BA
+ECA1: 3A C4 BA    STA    <current_bank_ba
+ECA4: 39 C4 BA    SETLN  <current_bank_ba
 ECA7: AB AB FA    LBSR   $98A4
 ECAA: AB 9B 95    LBSR   $8842
 ECAD: AB 9B B5    LBSR   $8865
@@ -10700,8 +10708,8 @@ ED4D: 8F          RTS
 ED4E: 12 07 05 35 LDA    $0535
 ED52: 42 FF A8    LDX    #$FFA8
 ED55: 12 A0       LDA    A,X
-ED57: 3A C4 BA    STA    <$BA
-ED5A: 39 C4 BA    SETLN  <$BA
+ED57: 3A C4 BA    STA    <current_bank_ba
+ED5A: 39 C4 BA    SETLN  <current_bank_ba
 ED5D: 8F          RTS
 ED5E: 82 07 18 F9 CLR    $18F9
 ED62: 82 07 16 4C CLR    $164C
