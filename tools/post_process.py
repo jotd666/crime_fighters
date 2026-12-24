@@ -31,87 +31,21 @@ class SourceChanger:
         self.line_to_pull_cc_protect = set() | self.single_line_to_cc_protect
         self.line_to_pull_cc_prev_protect = set()
 
-sc_cpu1 = SourceChanger()
-sc_cpu1.remove_error_in_next_line = {0x9730,0x9756}
-
-
-def game_specific_cpu1(address,lines,i):
+def game_specific_main(address,lines,i):
     line = lines[i]
-    if address in [0x9728,0x974e]:
-        lines[i+1]=""
-    elif address in [0x972b,0x9751]:
-        line = change_instruction("add.b\t#0x20,(a0)",lines,i)  # make write atomic
-    elif address in [0x972D,0x9753]:
-        line = remove_instruction(lines,i)
-    elif address == 0xC663:
-        # original reads stack+2. we need to read stack+6 as 1. 4 bytes return address
-        # and 2. X pushed on stack as long (to avoid sign extend on return) but we need LSW
-        line = change_instruction("move.w\t(6,a7),d4",lines,i)
-    elif address in [0xb8a4,0xb8bf]:
-        line = change_instruction("lea\ttable_of_jump_tables_b8b7,a2",lines,i)
-    elif address in [0xb8c9,0xb8b3,0xb64d]:
-        # select proper jump table (3 locations)
-        line = "\tadd.w\td6,d6\n"+change_instruction("move.l\t(a2,d6.w),a2",lines,i)
-    elif address in [0x8592,0x85a1]:
-        line = change_instruction("rts",lines,i)  # rti => rts
-    elif address in {0xb643}:
-        line = change_instruction("lea\ttable_of_jump_tables_b664,a2",lines,i)
-    elif address == 0x800a:
-        # skip memory/video memory test of boot
-        line = change_instruction("jra\tnormal_start_8190",lines,i)
-    elif address == 0x81b9:
-        line += "\tjbsr\tosd_event_loop_cpu2\n"
-    elif address in [0x94FB,0x9503]:
-        line = f"\ttst.b\tinvincible_flag\njne\t0f\n{line}0:\n"
-    elif address == 0x8284:
-        lines[i+1] = change_instruction("jbsr\tosd_set_x_scroll_register\n",lines,i+1,False)
-    elif address == 0x8297:
-        lines[i+1] = change_instruction("jbsr\tosd_set_y_scroll_register\n",lines,i+1,False)
-    elif address == 0x81B6:
-        line = remove_instruction(lines,i)
-    elif address in [0x8ab0,0x9e27]:
-        line = change_instruction("tst.b\tlevel_select_flag",lines,i)
-    elif address == 0x81d5:
-        line = change_instruction("move.b\tinvincible_flag,d0",lines,i)
-
-    # context changes (file loading)
-    elif address in [0xa53b,0xA167]:
-        line = "\tjbsr\tset_level_context   | next level: set new context\n"+line
-    elif address == 0x903d:
-        line = "\tjbsr\tset_level1_context   | attract mode level 1\n"+line
-    elif address in [0x9DDD,0x9210]: #,0xA633
-        line = "\tjbsr\tset_intermission_context\n"+line
-    elif address == 0xA633:
-        line = "\tjbsr\tset_end_context\n"+line
+    m= re.search("(\s+\.long\s+)l_([01]\w+)",line)
+    if m:
+        line = f"\t.word\t0x{m.group(2)}\n"   # entry => data for ram pointers
+    if address == 0xdaf5:
+        line = change_instruction("addq.w\t#6,d2",lines,i)
+    elif address == 0xdaf0:
+        line = change_instruction("jsr\t(2,a0)",lines,i)
     return line
 
-sc_cpu2 = SourceChanger()
 
-def game_specific_cpu2(address,lines,i):
-    line = lines[i]
-    if address in [0x8194,0x81ac]:
-        line = change_instruction("rts",lines,i)  # rti => rts
-    elif address == 0x80A1:
-    #return after init
-        line += "\trts\n"
-##    elif address in {0x807C,0x8097,0x806E,0x8061,0x8051,0x8044,0x8034,0x8027,0x800F}:
-##        line = change_instruction("nop",lines,i)  # disable shit in init, like rom checksum or sync
-##    elif address == 0x8080:
-##        line = change_instruction("jra\tl_808a",lines,i)  # checksume always good
-    elif address in {}:
-        line = change_instruction(f'BREAKPOINT "{address:04x}"',lines,i)
-    elif address == 0xcf21:
-        line = change_instruction("lea\ttable_of_jump_tables_cf30,a2",lines,i)+"\tmoveq\t#0,d0\n"
-    elif address == 0xcf28:
-        line = change_instruction("asl.b\t#2,d0",lines,i)
-    elif address == 0xcf29:
-        line = change_instruction("move.l\t(a2,d0.w),a2",lines,i)
-    elif address == 0x8008:
-        # skip memory/video memory test of boot
-        kill_code(lines,i,0x8097)
-    elif address == 0x80FD:
-        line = change_instruction("jbra\tosd_set_dsw_settings",lines,i)
-    return line
+sc_dict = {k:{"source_changer":SourceChanger()} for k in [-1,1,3,7,9]}
+sc_dict[-1]["function"] = game_specific_main
+
 
 dreg_dict = {'a':'d0','b':'d1'}
 areg_dict = {'x':'a2','y':'a3','u':'a4'}
@@ -259,7 +193,7 @@ def check_stack_usage(lines,i):
             line += "\trts\n"
     return line
 
-def handle_special_addresses(input_dict,store_to_video,rom_address,lines,i,cpu):
+def handle_special_addresses(input_dict,store_to_video,lines,i):
     line = lines[i]
 
     if "[address_pop_rts]" in line:
@@ -272,8 +206,6 @@ def handle_special_addresses(input_dict,store_to_video,rom_address,lines,i,cpu):
     # pre-add bank_address tag if we find a read instruction to an explicit 4000-5FFF address
     if access_bank.search(line):
         line = line.rstrip() + " [bank_address]\n"
-    if rom_address and rom_address.search(line):
-        line = line.rstrip() + " [rom_address]\n"
 
     if "GET_ADDRESS" in line:
         val = line.split()[1]
@@ -292,18 +224,6 @@ def handle_special_addresses(input_dict,store_to_video,rom_address,lines,i,cpu):
     if "[unchecked_address" in line:
         # give me the original instruction
         line = line.replace("_ADDRESS","_UNCHECKED_ADDRESS")
-    elif "[rom_address" in line or (cpu==2 and "[local]" in line):
-        # for cpu2 only
-        # note: we're using a part of ROM for stack in IRQ to avoid conflicts
-        # which explains why all local tags redirect to ROM (except the ones
-        # from non-IRQ)
-        line = line.replace("_ADDRESS","_ROM_ADDRESS")
-    elif (cpu==2 and "[local_select]" in line):
-        # for cpu2 only
-        # note: we're using a part of ROM for stack in IRQ to avoid conflicts
-        # which explains why all local tags redirect to ROM (except the ones
-        # from non-IRQ)
-        line = line.replace("_ADDRESS","_ROM_RAM_SELECT_ADDRESS")
     elif "[video_address" in line:
         # give me the original instruction
         line = line.replace("_ADDRESS","_VIDEO_ADDRESS")
@@ -350,50 +270,26 @@ wait_{label}:
 ##        line = remove_instruction(lines,i)
 ##    return line
 
-def doit(cpu):
+def doit(bank):
     global_symbols = []
     # game_specific: replace or remove I/O addresses
     input_dict = {
-    "watchdog_8000":"",
-    "cus115_clear_6e00":"",
-    "cus115_63701x_0_6000":"play_voice_0",
-    "cus115_63701x_1_6200":"select_voice_0",
-    "cus115_63701x_2_6400":"play_voice_1",
-    "cus115_63701x_3_6600":"select_voice_1",
-    "cus115_clear_6c00":"",
-    "cus115_unused_6a00":"",
-    "irq_ack_8400":"",
-    "scroll0_xhi_9000":"set_scroll_0",
-    "scroll1_xhi_9004":"set_scroll_1",
-    "scroll2_xhi_9400":"set_scroll_2",
-    "scroll3_xhi_9404":"set_scroll_3",
-    "backcolor_a000":"set_back_color",
-    "cus115_rombank_6800":"set_cpu1_bank",
-    "tilebank_select_8800":"set_tilebank_8800",
-    "tilebank_select_8c00":"set_tilebank_8c00",
-    "sprite_latch_5ff2":"latch_sprites",
-    } if cpu==1 else  {
-    "watchdog_8000":"",
-    "sprite_latch_1ff2":"latch_sprites",
-    "irq_ack_8800":"",
-    "bank2_select_d803":"set_cpu2_bank",
     }
-    sc = sc_cpu1 if cpu==1 else sc_cpu2
-    store_to_video = r"GET_ADDRESS\s+0x[0-3]\w\w\w" if cpu==1 else r"GET_ADDRESS\s+0x[2-5]\w\w\w"
+    sco = sc_dict[bank]
+    sc = sco["source_changer"]
+    store_to_video = r"GET_ADDRESS\s+0x[0-3]\w\w\w"
     store_to_video = re.compile(store_to_video,flags=re.I)
-    rom_address = None if cpu==1 else re.compile("GET_ADDRESS\s+0x[89A-F]\w\w\w",flags=re.I)
 
-    game_specific = game_specific_cpu1 if cpu==1 else game_specific_cpu2
+    game_specific = sco["function"]
     # various dirty but at least automatic patches applying on the converted code
-    with open(source_dir / f"conv_cpu{cpu}.s") as f:
+    in_source = source_dir / (f"conv_bank_{bank}.s" if bank>=0 else "conv.s")
+    with open(in_source) as f:
         lines = list(f)
 
     for i,line in enumerate(lines):
         address = get_line_address(line)
 
-        lines[i] = handle_semwait(cpu,lines,i)
-
-        line = handle_special_addresses(input_dict,store_to_video,rom_address,lines,i,cpu)
+        line = handle_special_addresses(input_dict,store_to_video,lines,i)
         lines[i] = line
         line = check_stack_usage(lines,i)
         ###############################################
@@ -442,9 +338,10 @@ def doit(cpu):
 
         lines[i] = line
 
-    with open(source_dir / f"cpu{cpu}_8000.68k","w") as fw:
+    with open(in_source.with_suffix(".68k"),"w") as fw:
+        inc = source_dir / f"{in_source.stem}_data.inc"
         # game_specific: fill global symbols
-        fw.write(f"""\t.include "cpu{cpu}_data.inc"
+        fw.write(f"""\t.include "{inc}"
     """)
         for g in global_symbols:
             fw.write(f"\t.global\t{g}\n")
@@ -454,41 +351,8 @@ def doit(cpu):
 
         fw.writelines(lines)
 
-        if cpu==1:
-            # add some code
-            fw.write("""
-set_level_context:
-    move.l  d0,-(a7)
-    OP_R_ON_DP_ADDRESS    move,starting_area_c5,d0
-    jbsr    osd_set_context
-    move.l  (a7)+,d0
-    rts
-set_intermission_context:
-    move.l  d0,-(a7)
-    moveq   #0,d0
-    jbsr    osd_set_context
-    move.l  (a7)+,d0
-    rts
-set_end_context:
-    move.l  d0,-(a7)
-    OP_R_ON_DP_ADDRESS    move,starting_area_c5,d0
-    cmp.b   #0x10,d0    | only loads if end of game (level 10 BCD)
-    jne     0f
-    moveq   #0,d0
-    jbsr    osd_set_context
-0:
-    move.l  (a7)+,d0
-    rts
-set_level1_context:
-    move.l  d0,-(a7)
-    moveq   #1,d0
-    jbsr    osd_set_context
-    move.l  (a7)+,d0
-    rts
-""")
 
-    with open(source_dir / f"cpu{cpu}_data.inc","w") as fw:
+    with inc.open("w") as fw:
         fw.writelines(equates)
 
-doit(cpu=1)
-doit(cpu=2)
+doit(bank=-1)

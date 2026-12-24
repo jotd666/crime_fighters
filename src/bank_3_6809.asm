@@ -1177,7 +1177,7 @@
 6BD3: 63 E8       BNE    $6BBD
 6BD5: 8B 07 18 94 INC    $1894
 6BD9: 12 07 18 94 LDA    $1894
-6BDD: 42 7F 9F    LDX    #jump_table_7f9f
+6BDD: 42 7F 9F    LDX    #jump_table_7f9f		; [breakpoint]
 6BE0: 9C          ASLA
 6BE1: 16 07 18 94 ADDA   $1894
 6BE5: 13 A0       LDB    A,X

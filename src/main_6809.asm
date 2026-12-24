@@ -3193,7 +3193,7 @@ A057: 63 14       BNE    $A06D
 A059: 12 54 1A    LDA    #$1A,U
 A05C: 44 F5 C5    LDY    #$F5C5
 A05F: 12 B0       LDA    A,Y
-A061: AB BF 9C    LBSR   $6000
+A061: AB BF 9C    LBSR   lb10_6000
 A064: 12 07 16 31 LDA    $1631
 A068: 63 03       BNE    $A06D
 A06A: AB 01 A9    LBSR   $A216
@@ -8742,14 +8742,14 @@ DAD5: 8F          RTS
 DAD6: 41 34 05    LDD    #$05,Y
 DAD9: 4A 00 01    CMPD   #$0001
 DADC: 63 1F       BNE    $DAFD
-DADE: 42 FC 5D    LDX    #$FC5D
+DADE: 42 FC 5D    LDX    #table_fc5d
 DAE1: 10 16       LDA    #$16
 DAE3: 3A C4 AA    STA    <$AA
 DAE6: 12 34 33    LDA    #$33,Y
 DAE9: 13 34 02    LDB    #$02,Y
 DAEC: 4B 26       CMPD   ,X
 DAEE: 63 05       BNE    $DAF5
-DAF0: A9 2C 02    JSR    [#$02,X]	; [indirect_jump] [nb_entries=4]
+DAF0: A9 2C 02    JSR    [#$02,X]
 DAF3: 60 08       BRA    $DAFD
 DAF5: 08 24 04    LEAX   #$04,X
 DAF8: 8E C4 AA    DEC    <$AA
@@ -12055,3 +12055,49 @@ jump_table_fea8:
 	dc.w	$ecf2	; $feae
 	dc.w	$0000	; $feb0
 	dc.w	$0000	; $feb2
+
+table_fc5d:
+	dc.w	$0616 
+	dc.w	$EAB5 
+	dc.w	$0617 
+	dc.w	$EAB5 
+	dc.w	$0718 
+	dc.w	$EAB5 
+	dc.w	$0913 
+	dc.w	$EA79
+	dc.w	$0C13 
+	dc.w	$EAFB 
+	dc.w	$0C15 
+	dc.w	$EAFB 
+	dc.w	$0C16 
+	dc.w	$EAFB 
+	dc.w	$0C17 
+	dc.w	$EB0F
+	dc.w	$0C18 
+	dc.w	$EB0F 
+	dc.w	$1112 
+	dc.w	$EAB0 
+	dc.w	$1214 
+	dc.w	$EA97 
+	dc.w	$1313 
+	dc.w	$EA97
+	dc.w	$1314 
+	dc.w	$EA97 
+	dc.w	$1415 
+	dc.w	$EAB0 
+	dc.w	$1713 
+	dc.w	$EAB0 
+	dc.w	$1714 
+	dc.w	$EAB0
+	dc.w	$1715 
+	dc.w	$EAB0 
+	dc.w	$1716 
+	dc.w	$EAB0 
+	dc.w	$1813 
+	dc.w	$EAB5 
+	dc.w	$1814 
+	dc.w	$EAB5
+	dc.w	$1915 
+	dc.w	$EA79 
+	dc.w	$1A12 
+	dc.w	$EA97
