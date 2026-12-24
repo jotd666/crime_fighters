@@ -40,11 +40,48 @@ def game_specific_main(address,lines,i):
         line = change_instruction("addq.w\t#6,d2",lines,i)
     elif address == 0xdaf0:
         line = change_instruction("jsr\t(2,a0)",lines,i)
+    elif address == 0xad9c:
+        line = change_instruction("rts",lines,i)
+    return line
+
+def game_specific_bank_1(address,lines,i):
+    line = lines[i]
+    if address == 0x6000:
+        line = "\tCHECK_BANK\t1\n"+line
+    return line
+
+def game_specific_bank_3(address,lines,i):
+    line = lines[i]
+    if address == 0x6000:
+        line = "\tCHECK_BANK\t3\n"+line
+    return line
+
+def game_specific_bank_7(address,lines,i):
+    line = lines[i]
+    if address == 0x6000:
+        line = "\tCHECK_BANK\t7\n"+line
+    return line
+
+def game_specific_bank_9(address,lines,i):
+    line = lines[i]
+    if address == 0x6000:
+        line = "\tCHECK_BANK\t9\n"+line
+    return line
+
+def game_specific_bank_10(address,lines,i):
+    line = lines[i]
+    if address == 0x6000:
+        line = "\tCHECK_BANK\t10\n"+line
     return line
 
 
-sc_dict = {k:{"source_changer":SourceChanger()} for k in [-1,1,3,7,9]}
+sc_dict = {k:{"source_changer":SourceChanger()} for k in [-1,1,3,7,9,10]}
 sc_dict[-1]["function"] = game_specific_main
+sc_dict[1]["function"] = game_specific_bank_1
+sc_dict[3]["function"] = game_specific_bank_3
+sc_dict[7]["function"] = game_specific_bank_7
+sc_dict[9]["function"] = game_specific_bank_9
+sc_dict[10]["function"] = game_specific_bank_10
 
 
 dreg_dict = {'a':'d0','b':'d1'}
@@ -250,26 +287,6 @@ def handle_special_addresses(input_dict,store_to_video,lines,i):
 
     return line
 
-def handle_semwait(cpu,lines,i):
-    line = lines[i]
-    if "[semwait]" in line:
-        # sync point between 2 irqs, if branches, means infinite loop
-        toks = line.split()
-        label = toks[1]
-        lines.append(f"""
-wait_{label}:
-\tjbsr\tosd_yield
-\tjra\t{label}
-
-""")
-        line = line.replace(label,f"wait_{label}")
-    return line
-##def handle_semwait(cpu,lines,i):
-##    line = lines[i]
-##    if "[semwait]" in line:
-##        line = remove_instruction(lines,i)
-##    return line
-
 def doit(bank):
     global_symbols = []
     # game_specific: replace or remove I/O addresses
@@ -277,12 +294,12 @@ def doit(bank):
     }
     sco = sc_dict[bank]
     sc = sco["source_changer"]
-    store_to_video = r"GET_ADDRESS\s+0x[0-3]\w\w\w"
+    store_to_video = r"GET_ADDRESS\s+0x[2-5]\w\w\w"
     store_to_video = re.compile(store_to_video,flags=re.I)
 
     game_specific = sco["function"]
     # various dirty but at least automatic patches applying on the converted code
-    in_source = source_dir / (f"conv_bank_{bank}.s" if bank>=0 else "conv.s")
+    in_source = source_dir / (f"conv_bank_{bank}.s" if bank>=0 else "main.s")
     with open(in_source) as f:
         lines = list(f)
 
@@ -341,7 +358,7 @@ def doit(bank):
     with open(in_source.with_suffix(".68k"),"w") as fw:
         inc = source_dir / f"{in_source.stem}_data.inc"
         # game_specific: fill global symbols
-        fw.write(f"""\t.include "{inc}"
+        fw.write(f"""\t.include "{inc.name}"
     """)
         for g in global_symbols:
             fw.write(f"\t.global\t{g}\n")
@@ -355,4 +372,6 @@ def doit(bank):
     with inc.open("w") as fw:
         fw.writelines(equates)
 
-doit(bank=-1)
+for b in [-1,1,3,7,9,10]:
+    doit(bank=b)
+

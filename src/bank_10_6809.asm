@@ -1,8 +1,9 @@
-6000: 82 07 16 31 CLR    $1631		; [global]
+lb10_6000:		; [global]
+6000: 82 07 16 31 CLR    $1631
 6004: 0C 70       PUSHS  U,Y,X
 6006: 9C          ASLA
-6007: 46 77 2E    LDU    #$772E
-600A: A9 D8       JSR    [A,U]	; [indirect_jump]
+6007: 46 77 2E    LDU    #jump_table_772e
+600A: A9 D8       JSR    [A,U]	; [indirect_jump] [nb_entries=9]
 600C: 0E F0       PULLS  X,Y,U,PC
 600E: 41 C4 AC    LDD    <$AC
 6011: 9D          ASLB
@@ -133,3 +134,13 @@
 6142: AB FF 23    LBSR   $6068
 6145: AB FE FE    LBSR   $6046
 6148: 8F          RTS
+jump_table_772e:
+	dc.w	$60a9	; $772e
+	dc.w	$60c4	; $7730
+	dc.w	$60e8	; $7732
+	dc.w	$6115	; $7734
+	dc.w	$6139	; $7736
+	dc.w	$6120	; $7738
+	dc.w	$60f3	; $773a
+	dc.w	$60cf	; $773c
+	dc.w	$60b4	; $773e

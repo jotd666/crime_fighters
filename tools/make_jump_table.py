@@ -174,5 +174,5 @@ def process(asm_file,rom_file,offset,end_address):
         f.writelines(asm_lines)
 
 process(this_dir/"../src/main_6809.asm",assets_dir/"rom.bin",offset=0x8000,end_address=0x10000)
-for b in [1,3,7,9]:
+for b in [1,3,7,9,10]:
     process(this_dir/f"../src/bank_{b}_6809.asm",assets_dir/f"bank_{b}.bin",offset=0x6000,end_address=0x8000)

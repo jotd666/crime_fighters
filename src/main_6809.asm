@@ -2,6 +2,12 @@
 ;	map(0x0000, 0x03ff).m(m_bank0000, FUNC(address_map_bank_device::amap8));
 ;	map(0x0400, 0x1fff).ram();
 ;	map(0x2000, 0x5fff).rw(FUNC(crimfght_state::k052109_051960_r), FUNC(crimfght_state::k052109_051960_w));   /* video RAM + sprite RAM */
+; 2000-27ff: layer FIX tilemap (code)
+; 2800-2fff: layer A tilemap (code)
+; 3000-37ff: layer B tilemap (code)
+; 380c-3833: B y scroll
+; 3a00-3bff: B x scroll
+
 ;	map(0x3f80, 0x3f80).portr("SYSTEM");
 ;	map(0x3f81, 0x3f81).portr("P1");
 ;	map(0x3f82, 0x3f82).portr("P2");
@@ -15,6 +21,7 @@
 ;	map(0x6000, 0x7fff).bankr("rombank");                        /* banked ROM */
 ;	map(0x8000, 0xffff).rom().region("maincpu", 0x18000);
 ;}
+
 ;
 ;void crimfght_state::bank0000_map(address_map &map)
 ;{
@@ -24,13 +31,22 @@
 ;
 ; there are 16 banks
 ;
-; banks which contain code are 1,3,7,9,10,12,13,14,15. Only 1,3,7,9 are referenced/called
-; explicitly
+; banks which contain code are 1,3,7,9,10. Valid banks range from [0-12[
+; higher banks show a slice of ROM.
 
 
 watchdog_3f88 = $3f88
 current_bank_ba = $ba
+sound_3f8c = $3f8c
+x_scroll_shadow_0552= $552
+x_scroll_3a00 = $3a00
+system_3f80 = $3f80
+player_2_port_3f81 = $3f81
+player_2_port_3f82 = $3f82
+dsw2_3f83 = $3f83
+dsw3_3f84 = $3f84
 
+boot_8000:  ; [global]
 8000: 10 12       LDA    #$12
 8002: 3A 07 7C 00 STA    $7C00
 8006: 48 1F FF    LDS    #$1FFF		; set stack
@@ -374,10 +390,10 @@ current_bank_ba = $ba
 834B: 12 07 3F 87 LDA    $3F87
 834F: 83          COMA
 8350: 3A C4 A0    STA    <$A0
-8353: 12 07 3F 83 LDA    $3F83
+8353: 12 07 3F 83 LDA    dsw2_3f83
 8357: 83          COMA
 8358: 3A C4 A1    STA    <$A1
-835B: 12 07 3F 84 LDA    $3F84
+835B: 12 07 3F 84 LDA    dsw3_3f84
 835F: 11 00       LDB    #$00
 8361: 24 40       ANDA   #$40
 8363: 63 02       BNE    $8367
@@ -434,7 +450,7 @@ current_bank_ba = $ba
 83CA: B2          SEX
 83CB: 3A 07 06 03 STA    $0603
 83CF: 81          CLRB
-83D0: 12 07 3F 84 LDA    $3F84
+83D0: 12 07 3F 84 LDA    dsw3_3f84
 83D4: 28 01       BITA   #$01
 83D6: 63 0D       BNE    $83E5
 83D8: 11 01       LDB    #$01
@@ -447,7 +463,7 @@ current_bank_ba = $ba
 83EC: 24 F7       ANDA   #$F7
 83EE: 3A 07 58 00 STA    $5800
 83F2: 3A C4 BC    STA    <$BC
-83F5: 12 07 3F 84 LDA    $3F84
+83F5: 12 07 3F 84 LDA    dsw3_3f84
 83F9: 28 04       BITA   #$04
 83FB: 73 04       BEQ    $8401
 83FD: 8B 07 05 1A INC    $051A
@@ -528,6 +544,8 @@ current_bank_ba = $ba
 84B2: 8F          RTS
 84B3: 8F          RTS
 84B4: 8F          RTS
+
+irq_84b5:  		; [global]
 84B5: 12 07 3F 88 LDA    watchdog_3f88
 84B9: 12 C4 BC    LDA    <$BC
 84BC: 24 FE       ANDA   #$FE
@@ -580,9 +598,9 @@ current_bank_ba = $ba
 8539: AB 10 41    LBSR   $957D
 853C: 12 07 05 50 LDA    $0550
 8540: 3A 07 38 0C STA    $380C
-8544: 41 07 05 52 LDD    $0552
+8544: 41 07 05 52 LDD    x_scroll_shadow_0552
 8548: 3E 10       EXG    A,B
-854A: 58 07 3A 00 STD    $3A00
+854A: 58 07 3A 00 STD    x_scroll_3a00
 854E: 12 07 05 55 LDA    $0555
 8552: 3A 07 58 0C STA    $580C
 8556: 41 07 05 57 LDD    $0557
@@ -645,17 +663,17 @@ current_bank_ba = $ba
 85E4: 12 07 3F 87 LDA    $3F87
 85E8: 83          COMA
 85E9: 3A C4 A0    STA    <$A0
-85EC: 12 07 3F 83 LDA    $3F83
+85EC: 12 07 3F 83 LDA    dsw2_3f83
 85F0: 83          COMA
 85F1: 3A C4 A1    STA    <$A1
-85F4: 12 07 3F 84 LDA    $3F84
+85F4: 12 07 3F 84 LDA    dsw3_3f84
 85F8: 83          COMA
 85F9: 3A C4 A2    STA    <$A2
 85FC: 12 C4 1C    LDA    <$1C
 85FF: 6B 00 95    LBNE   $8697
 8602: 12 C4 2B    LDA    <$2B
 8605: 3A C4 2C    STA    <$2C
-8608: 12 07 3F 81 LDA    $3F81
+8608: 12 07 3F 81 LDA    player_1_port_3f81
 860C: 83          COMA
 860D: 92 C4 DF    TST    <$DF
 8610: 73 01       BEQ    $8613
@@ -669,7 +687,7 @@ current_bank_ba = $ba
 8624: 3B C4 2E    STB    <$2E
 8627: 12 C4 2F    LDA    <$2F
 862A: 3A C4 30    STA    <$30
-862D: 12 07 3F 82 LDA    $3F82
+862D: 12 07 3F 82 LDA    player_2_port_3f82
 8631: 83          COMA
 8632: 92 C4 DF    TST    <$DF
 8635: 73 01       BEQ    $8638
@@ -782,7 +800,7 @@ current_bank_ba = $ba
 875A: 3A C4 2A    STA    <$2A
 875D: 12 C4 28    LDA    <$28
 8760: 3A C4 29    STA    <$29
-8763: 12 07 3F 80 LDA    $3F80
+8763: 12 07 3F 80 LDA    system_3f80
 8767: 83          COMA
 8768: 3A C4 28    STA    <$28
 876B: 42 04 27    LDX    #$0427
@@ -862,7 +880,7 @@ current_bank_ba = $ba
 881C: 63 01       BNE    $881F
 881E: 8F          RTS
 881F: 12 20       LDA    ,X+
-8821: 3A 07 3F 8C STA    $3F8C
+8821: 3A 07 3F 8C STA    sound_3f8c
 8825: 4C 04 9F    CMPX   #$049F
 8828: 71 03       BLS    $882D
 882A: 42 04 80    LDX    #$0480
@@ -927,7 +945,7 @@ current_bank_ba = $ba
 88B7: 58 21       STD    ,X++
 88B9: 4C 05 A2    CMPX   #$05A2
 88BC: 72 F9       BCS    $88B7
-88BE: 42 3A 00    LDX    #$3A00
+88BE: 42 3A 00    LDX    #x_scroll_3a00
 88C1: 58 21       STD    ,X++
 88C3: 4C 3B F1    CMPX   #$3BF1
 88C6: 72 F9       BCS    $88C1
@@ -1534,10 +1552,10 @@ current_bank_ba = $ba
 8EFF: 10 87       LDA    #$87
 8F01: 3A C4 BA    STA    <current_bank_ba
 8F04: 39 C4 BA    SETLN  <current_bank_ba
-8F07: 42 6A 1B    LDX    $6A1B
+8F07: 42 6A 1B    LDX    #$6A1B
 8F0A: 12 C4 D4    LDA    <$D4
 8F0D: 9C          ASLA
-8F0E: 43 A0       LDX    A,X
+8F0E: 43 A0       LDX    A,X			; [bank_address]
 8F10: 59 07 06 80 STX    $0680
 8F14: AA 14       BSR    $8F2A
 8F16: 12 C4 D4    LDA    <$D4
@@ -3412,7 +3430,7 @@ A295: 12 07 16 5A LDA    $165A
 A299: 9C          ASLA
 A29A: 46 F4 94    LDU    #jump_table_f494
 A29D: A9 D8       JSR    [A,U]	; [indirect_jump] [nb_entries=16]
-A29F: 41 07 05 52 LDD    $0552
+A29F: 41 07 05 52 LDD    x_scroll_shadow_0552
 A2A3: 58 07 05 57 STD    $0557
 A2A7: 8F          RTS
 A2A8: 12 07 16 37 LDA    $1637
@@ -3440,7 +3458,7 @@ A2E6: 80          CLRA
 A2E7: 81          CLRB
 A2E8: 8B 07 16 5A INC    $165A
 A2EC: 58 07 16 22 STD    $1622
-A2F0: 41 07 05 52 LDD    $0552
+A2F0: 41 07 05 52 LDD    x_scroll_shadow_0552
 A2F4: 4A 0B C0    CMPD   #$0BC0
 A2F7: 72 37       BCS    $A330
 A2F9: 44 0C 00    LDY    #$0C00
@@ -3476,16 +3494,16 @@ A34B: 12 07 16 4E LDA    $164E
 A34F: 1C 02       SUBA   #$02
 A351: 34 02       CMPA   #$02
 A353: 72 15       BCS    $A36A
-A355: 41 07 05 52 LDD    $0552
+A355: 41 07 05 52 LDD    x_scroll_shadow_0552
 A359: 56 00 02    SUBD   #$0002
-A35C: 58 07 05 52 STD    $0552
+A35C: 58 07 05 52 STD    x_scroll_shadow_0552
 A360: 41 54 08    LDD    #$08,U
 A363: 54 00 02    ADDD   #$0002
 A366: 58 54 08    STD    #$08,U
 A369: 8F          RTS
-A36A: 41 07 05 52 LDD    $0552
+A36A: 41 07 05 52 LDD    x_scroll_shadow_0552
 A36E: 54 00 02    ADDD   #$0002
-A371: 58 07 05 52 STD    $0552
+A371: 58 07 05 52 STD    x_scroll_shadow_0552
 A375: 41 54 08    LDD    #$08,U
 A378: 56 00 02    SUBD   #$0002
 A37B: 58 54 08    STD    #$08,U
@@ -4005,15 +4023,15 @@ A973: 58 C4 AF    STD    <$AF
 A976: AB EF 7D    LBSR   $98F6
 A979: 60 0C       BRA    $A987
 A97B: 41 07 18 F6 LDD    $18F6
-A97F: 55 07 05 52 ADDD   $0552
-A983: 58 07 05 52 STD    $0552
+A97F: 55 07 05 52 ADDD   x_scroll_shadow_0552
+A983: 58 07 05 52 STD    x_scroll_shadow_0552
 A987: AB EF A4    LBSR   $992E
 A98A: 13 C4 D4    LDB    <$D4
 A98D: 12 07 16 4F LDA    $164F
 A991: 63 1B       BNE    $A9AE
 A993: 35 0A       CMPB   #$0A
 A995: 73 17       BEQ    $A9AE
-A997: 41 07 05 52 LDD    $0552
+A997: 41 07 05 52 LDD    x_scroll_shadow_0552
 A99B: 4A 03 C0    CMPD   #$03C0
 A99E: 73 2F       BEQ    $A9CF
 A9A0: 12 07 16 56 LDA    $1656
@@ -4157,9 +4175,9 @@ AB45: 54 00 01    ADDD   #$0001
 AB48: 58 C4 AF    STD    <$AF
 AB4B: AB ED 93    LBSR   $98E1
 AB4E: 60 0C       BRA    $AB5C
-AB50: 41 07 05 52 LDD    $0552
+AB50: 41 07 05 52 LDD    x_scroll_shadow_0552
 AB54: 57 07 16 44 SUBD   $1644
-AB58: 58 07 05 52 STD    $0552
+AB58: 58 07 05 52 STD    x_scroll_shadow_0552
 AB5C: AB EE 0F    LBSR   $996E
 AB5F: 12 07 16 4F LDA    $164F
 AB63: 63 0C       BNE    $AB71
@@ -7204,7 +7222,7 @@ C9B7: 43 07 16 0E LDX    $160E
 C9BB: 08 A0       LEAX   A,X
 C9BD: 12 07 16 4F LDA    $164F
 C9C1: 63 06       BNE    $C9C9
-C9C3: 41 07 05 52 LDD    $0552
+C9C3: 41 07 05 52 LDD    x_scroll_shadow_0552
 C9C7: 60 04       BRA    $C9CD
 C9C9: 41 07 05 57 LDD    $0557
 C9CD: 5A 07 16 2C STY    $162C
@@ -7840,7 +7858,7 @@ D031: 12 07 18 A8 LDA    $18A8
 D035: 9C          ASLA
 D036: 46 FB 89    LDU    #jump_table_fb89
 D039: A8 D8       JMP    [A,U]	; [indirect_jump] [nb_entries=34]
-D03B: 41 07 05 52 LDD    $0552
+D03B: 41 07 05 52 LDD    x_scroll_shadow_0552
 D03F: 4A 00 D0    CMPD   #$00D0
 D042: 72 35       BCS    $D079
 D044: 10 01       LDA    #$01
@@ -8108,7 +8126,7 @@ D305: 0A 54 40    LEAU   #$40,U
 D308: 40 01 80    LDD    #$0180
 D30B: 58 C4 AD    STD    <$AD
 D30E: 60 BB       BRA    $D2CB
-D310: 41 07 05 52 LDD    $0552
+D310: 41 07 05 52 LDD    x_scroll_shadow_0552
 D314: 4A 01 30    CMPD   #$0130
 D317: 72 2B       BCS    $D344
 D319: 11 03       LDB    #$03
@@ -8183,7 +8201,7 @@ D3D3: 12 C4 D4    LDA    <$D4
 D3D6: 34 02       CMPA   #$02
 D3D8: 7B 00 33    LBEQ   $D40E
 D3DB: 43 07 18 B4 LDX    $18B4
-D3DF: 41 07 05 52 LDD    $0552
+D3DF: 41 07 05 52 LDD    x_scroll_shadow_0552
 D3E3: 4B 26       CMPD   ,X
 D3E5: 72 27       BCS    $D40E
 D3E7: 12 24 02    LDA    #$02,X
