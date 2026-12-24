@@ -50,7 +50,7 @@ rom_buffer:
 	
 	.else
 cpu_dev_ram_buffer:
-	.skip	0x10000+12*0x2000+0x10000
+	.skip	0x18000
 ram_start_0000:
 	.long	0
 	.endif

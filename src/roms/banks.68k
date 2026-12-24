@@ -1,0 +1,16 @@
+	.global		banks
+banks:
+	.include	"bank_0.68k"
+	.include	"bank_1.68k"
+	.include	"bank_2.68k"
+	.include	"bank_3.68k"
+	.include	"bank_4.68k"
+	.include	"bank_5.68k"
+	.include	"bank_6.68k"
+	.include	"bank_7.68k"
+	.include	"bank_8.68k"
+	.include	"bank_9.68k"
+	.include	"bank_10.68k"
+	.include	"bank_11.68k"
+
+	
