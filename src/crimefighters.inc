@@ -348,6 +348,10 @@ nz\@:
     .macro    JXX_A_INDEXED    inst,reg,nb_cases
     JXX_X_INDEXED    \inst,\reg,\nb_cases,d0
     .endm
+	
+    .macro    JXX_D6_INDEXED    inst,reg,nb_cases
+    JXX_X_INDEXED    \inst,\reg,\nb_cases,d6
+    .endm
 
     .macro    JXX_B_INDEXED    inst,reg,nb_cases
     JXX_X_INDEXED    \inst,\reg,\nb_cases,d1
@@ -364,6 +368,9 @@ nz\@:
     .endm
     .macro    JMP_B_INDEXED    reg,nb_cases
     JXX_B_INDEXED	jmp,\reg,\nb_cases
+    .endm
+    .macro    JMP_D6_INDEXED    reg,nb_cases
+    JXX_D6_INDEXED	jmp,\reg,\nb_cases
     .endm
 
 

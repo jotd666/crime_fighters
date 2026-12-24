@@ -64,8 +64,6 @@ def process(asm_file,rom_file,offset,end_address):
                 base_reg = m.group(1)
             dest = None
             for j in range(i-1,i-12,-1):
-                if line.startswith("CB91"):
-                    print(asm_lines[j],j)
                 other_line = asm_lines[j]
                 m = re.search("#(jump_table_\w+)",other_line)
                 if m:

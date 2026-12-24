@@ -24,12 +24,14 @@ source_dir = this_dir / "../src"
 
 class SourceChanger:
     def __init__(self):
-        self.single_line_to_cc_protect = set()
         self.remove_error_in_next_line = set()
         self.remove_error_in_prev_line =set()
-        self.line_to_push_cc_protect = set() | self.single_line_to_cc_protect
-        self.line_to_pull_cc_protect = set() | self.single_line_to_cc_protect
+        self.line_to_push_cc_protect = set()
+        self.line_to_pull_cc_protect = set()
         self.line_to_pull_cc_prev_protect = set()
+    def single_line_to_cc_protect(self,arg):
+       self.line_to_push_cc_protect.update(arg)
+       self.line_to_pull_cc_protect.update(arg)
 
 def game_specific_main(address,lines,i):
     line = lines[i]
@@ -42,6 +44,15 @@ def game_specific_main(address,lines,i):
         line = change_instruction("jsr\t(2,a0)",lines,i)
     elif address in {0xad9c,0x85be,0x85c5}:
         line = change_instruction("rts",lines,i)
+    elif address == 0x974c:
+        # patch manual stack push because sizes are different
+        line = """\tsubq.w\t#3,d5
+\tGET_REG_ADDRESS    0,d5
+\tmove.b\td1,(a0)+
+\tmove.w\td2,(a0)  | okay for 68020
+"""
+    elif address == 0xe1aa:
+        lines[i-1],line = line,lines[i-1]
     return line
 
 def game_specific_bank_1(address,lines,i):
@@ -103,6 +114,10 @@ sc_dict[7]["function"] = game_specific_bank_7
 sc_dict[9]["function"] = game_specific_bank_9
 sc_dict[10]["function"] = game_specific_bank_10
 
+# main
+scs = sc_dict[-1]["source_changer"]
+scs.remove_error_in_next_line = {0x9d7c,0xe1ac,0xe32f,0xe32a}
+scs.single_line_to_cc_protect({0xe32d})
 # bank #9
 scs = sc_dict[9]["source_changer"]
 scs.remove_error_in_next_line = {0x60b4}
@@ -128,7 +143,7 @@ def process_jump_table(line):
 {line2}\t.endif
 """ + re.sub(r",d\d",",a2",line.replace("move.w\t#","lea\t"))  # using only a2
 
-    if "indirect_j" in line:
+    if "[indirect_j" in line:
         # grab original code in comments, dirty but works as long as converter
         # presents it like this
         comment = line.split('|')[1]
@@ -145,6 +160,25 @@ def process_jump_table(line):
 
         areg = "a2"   # fixing a2
         line = remove_error(line)
+        macro = f"{toks[0].upper()}_{dreg.upper()}_INDEXED"
+        line = f"""\t{macro}\t{areg},{nb_entries}  |{comment}
+"""
+    if "[direct_j" in line:
+        # grab original code in comments, dirty but works as long as converter
+        # presents it like this
+        comment = line.split('|')[1]
+        nb_entries = ""
+        m = re.search("\[nb_entries=(\d+)",comment)
+        if m:
+            nb_entries = m.group(1)
+
+        orig_inst = line.split(":")[1]
+        # parse code: Jxx [R1,R2], R1 = A or B, R2 = X,Y,U
+        toks = orig_inst.split()
+
+        areg = "a2"   # fixing a2
+        line = remove_error(line)
+        dreg = "D6"
         macro = f"{toks[0].upper()}_{dreg.upper()}_INDEXED"
         line = f"""\t{macro}\t{areg},{nb_entries}  |{comment}
 """
@@ -250,7 +284,7 @@ def check_stack_usage(lines,i):
              line += "\taddq.w\t#2,d5\n\tMOVE_W_TO_REG\ta0,d1\n"
         else:
             # native/target byte A/B stack mix goes crashy crashy
-            line += f"\taddq.w\t#1,d5\n\tmove.b\t(a0),{param}\n"
+            line += f"\taddq.w\t#2,d5\n\tmove.w\t(a0),{param}\n"
         line = f"\tPUSH_SR\n{line}\tPOP_SR\n"
         if ",pc" in lines[i].lower():  # puls ...,pc
             line += "\trts\n"
@@ -363,6 +397,7 @@ def doit(bank):
         if address in sc.line_to_push_cc_protect:
             # protect the sub instructions
             line = "\tPUSH_SR\n"+line
+            lines[i] = line
         if address in sc.line_to_pull_cc_protect:
             # protect the sub instructions if any
             for j in range(i+1,len(lines)):

@@ -2389,7 +2389,7 @@ irq_84b5:  		; [global]
 9745: 55 24 08    ADDD   #$08,X
 9748: 24 01       ANDA   #$01
 974A: 60 1B       BRA    $9767
-974C: 0C 14       PUSHS  X,B
+974C: 0C 14       PUSHS  X,B			; [manual_stack_push]
 974E: 42 97 F1    LDX    #$97F1
 9751: 13 36       LDB    ,Y
 9753: A1          ROLB
@@ -2398,8 +2398,8 @@ irq_84b5:  		; [global]
 9756: A1          ROLB
 9757: 25 07       ANDB   #$07
 9759: 13 A1       LDB    B,X
-975B: 1F 60       SUBB   ,S+
-975D: 0E 10       PULLS  X
+975B: 1F 60       SUBB   ,S+		; [local]
+975D: 0E 10       PULLS  X			; [manual_stack_pull]
 975F: B2          SEX
 9760: 55 24 08    ADDD   #$08,X
 9763: 24 01       ANDA   #$01
@@ -6150,14 +6150,14 @@ BEE9: 34 01       CMPA   #$01
 BEEB: 63 16       BNE    $BF03
 BEED: 12 54 23    LDA    #$23,U
 BEF0: 9C          ASLA
-BEF1: 42 F7 23    LDX    #$F723
+BEF1: 42 F7 23    LDX    #jump_table_f723
 BEF4: 43 A0       LDX    A,X
 BEF6: 12 54 24    LDA    #$24,U
 BEF9: 8B 54 24    INC    #$24,U
 BEFC: 9C          ASLA
 BEFD: 43 A0       LDX    A,X
 BEFF: 73 02       BEQ    $BF03
-BF01: A8 26       JMP    ,X
+BF01: A8 26       JMP    ,X		; [direct_jump] [nb_entries=111]
 BF03: 82 54 24    CLR    #$24,U
 BF06: 10 01       LDA    #$01
 BF08: 3A 54 22    STA    #$22,U
@@ -6182,14 +6182,14 @@ BF34: 34 02       CMPA   #$02
 BF36: 63 16       BNE    $BF4E
 BF38: 12 54 23    LDA    #$23,U
 BF3B: 9C          ASLA
-BF3C: 42 F7 73    LDX    #$F773
+BF3C: 42 F7 73    LDX    #jump_table_f773
 BF3F: 43 A0       LDX    A,X
 BF41: 12 54 24    LDA    #$24,U
 BF44: 8B 54 24    INC    #$24,U
 BF47: 9C          ASLA
 BF48: 43 A0       LDX    A,X
 BF4A: 73 02       BEQ    $BF4E
-BF4C: A8 26       JMP    ,X
+BF4C: A8 26       JMP    ,X		; [direct_jump] [nb_entries=71]	
 BF4E: 40 00 00    LDD    #$0000
 BF51: 58 54 39    STD    #$39,U
 BF54: 82 54 24    CLR    #$24,U
@@ -6386,11 +6386,12 @@ C13E: 10 01       LDA    #$01
 C140: 3A 24 22    STA    #$22,X
 C143: 12 24 24    LDA    #$24,X
 C146: 8B 24 24    INC    #$24,X
-C149: 46 F7 1B    LDU    #$F71B
+C149: 46 F7 1B    LDU    #jump_table_f71b
 C14C: 9C          ASLA
 C14D: 47 D0       LDU    A,U
 C14F: 73 E5       BEQ    $C136
-C151: A8 56       JMP    ,U
+C151: A8 56       JMP    ,U	; [direct_jump] [nb_entries=12]
+
 C153: 43 07 16 2E LDX    $162E
 C157: 10 00       LDA    #$00
 C159: AB FD 18    LBSR   $BE74
@@ -6539,11 +6540,11 @@ C2E1: 10 04       LDA    #$04
 C2E3: 3A 24 22    STA    #$22,X
 C2E6: 12 24 24    LDA    #$24,X
 C2E9: 8B 24 24    INC    #$24,X
-C2EC: 46 F7 83    LDU    #$F783
+C2EC: 46 F7 83    LDU    #jump_table_f783
 C2EF: 9C          ASLA
 C2F0: 47 D0       LDU    A,U
 C2F2: 73 E5       BEQ    $C2D9
-C2F4: A8 56       JMP    ,U
+C2F4: A8 56       JMP    ,U		; [direct_jump] [nb_entries=7]
 C2F6: AB FA EB    LBSR   $BDE4
 C2F9: 10 03       LDA    #$03
 C2FB: AB FB 76    LBSR   $BE74
@@ -11313,6 +11314,7 @@ jump_table_f6e7:
 	dc.w	$c2ce	; $f715
 	dc.w	$c2ce	; $f717
 	dc.w	$c2ce	; $f719
+jump_table_f71b:
 	dc.w	$c153	; $f71b
 	dc.w	$c191	; $f71d
 	dc.w	$c1a8	; $f71f
@@ -12119,3 +12121,125 @@ table_fc5d:
 	dc.w	$EA79 
 	dc.w	$1A12 
 	dc.w	$EA97
+jump_table_f783:
+	dc.w	$C2F6 
+	dc.w	$C2F6 
+	dc.w	$C326 
+	dc.w	$0000 
+	dc.w	$C3D5 
+	dc.w	$C3D5 
+	dc.w	$C46A
+	
+jump_table_f723:
+	dc.w	$F733 
+	dc.w	$F73B 
+	dc.w	$F743 
+	dc.w	$F74B 
+	dc.w	$F753 
+	dc.w	$F75B 
+	dc.w	$F763 
+	dc.w	$F76B
+	dc.w	$C1BF 
+	dc.w	$C1E2 
+	dc.w	$C210 
+	dc.w	$0000 
+	dc.w	$C0AA 
+	dc.w	$C1F9 
+	dc.w	$C210 
+	dc.w	$0000
+	dc.w	$C1BF 
+	dc.w	$C1E2 
+	dc.w	$C227 
+	dc.w	$0000 
+	dc.w	$C0AA 
+	dc.w	$C1F9 
+	dc.w	$C227 
+	dc.w	$0000
+	dc.w	$C0AA 
+	dc.w	$C1F9 
+	dc.w	$C255 
+	dc.w	$0000 
+	dc.w	$C1BF 
+	dc.w	$C1E2 
+	dc.w	$C255 
+	dc.w	$0000
+	dc.w	$C0AA 
+	dc.w	$C1F9 
+	dc.w	$C23E 
+	dc.w	$0000 
+	dc.w	$C1BF 
+	dc.w	$C1E2 
+	dc.w	$C23E 
+	dc.w	$0000
+jump_table_f773:
+	dc.w	$F78B 
+	dc.w	$F793 
+	dc.w	$F79B 
+	dc.w	$F7A3 
+	dc.w	$F78B 
+	dc.w	$F793 
+	dc.w	$F79B 
+	dc.w	$F7AB
+	dc.w	$C2F6 
+	dc.w	$C2F6 
+	dc.w	$C326 
+	dc.w	$0000 
+	dc.w	$C3D5 
+	dc.w	$C3D5 
+	dc.w	$C46A 
+	dc.w	$0000
+	dc.w	$C356 
+	dc.w	$C356 
+	dc.w	$C3A7 
+	dc.w	$0000 
+	dc.w	$C356 
+	dc.w	$C356 
+	dc.w	$C3BE 
+	dc.w	$0000
+	dc.w	$C3D5 
+	dc.w	$C3D5 
+	dc.w	$C4A4 
+	dc.w	$0000 
+	dc.w	$C356 
+	dc.w	$C356 
+	dc.w	$C4BB
+	dc.w	$0000
+	dc.w	$BF91 
+	dc.w	$BFED 
+	dc.w	$BFED 
+	dc.w	$BF91 
+	dc.w	$BA8A 
+	dc.w	$BDC7 
+	dc.w	$BCFF 
+	dc.w	$B7BD
+	dc.w	$B9EF 
+	dc.w	$BA17 
+	dc.w	$BA17 
+	dc.w	$B8C9 
+	dc.w	$B9F8 
+	dc.w	$B9E9 
+	dc.w	$BFA9 
+	dc.w	$C039
+	dc.w	$C005 
+	dc.w	$C039 
+	dc.w	$BEBC 
+	dc.w	$BED7 
+	dc.w	$BF67 
+	dc.w	$BF67 
+	dc.w	$BEBC 
+	dc.w	$BF67
+	dc.w	$BF2D 
+	dc.w	$BF67 
+	dc.w	$BE8D 
+	dc.w	$C56B 
+	dc.w	$C4D2 
+	dc.w	$CA5A 
+	dc.w	$C627 
+	dc.w	$C817
+	dc.w	$C7B4 
+	dc.w	$CA5A 
+	dc.w	$C66B 
+	dc.w	$C738 
+	dc.w	$C6C2 
+	dc.w	$CA5A 
+	dc.w	$FF06 
