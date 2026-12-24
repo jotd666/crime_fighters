@@ -40,7 +40,7 @@ def game_specific_main(address,lines,i):
         line = change_instruction("addq.w\t#6,d2",lines,i)
     elif address == 0xdaf0:
         line = change_instruction("jsr\t(2,a0)",lines,i)
-    elif address == 0xad9c:
+    elif address in {0xad9c,0x85be,0x85c5}:
         line = change_instruction("rts",lines,i)
     return line
 
@@ -54,6 +54,22 @@ def game_specific_bank_3(address,lines,i):
     line = lines[i]
     if address == 0x6000:
         line = "\tCHECK_BANK\t3\n"+line
+    elif address == 0x69a8:
+        lines[i-1] = ""
+        line = change_instruction("add.b\t#0xd0,(a0)",lines,i)
+        lines[i+1] = remove_instruction(lines,i+1)
+    elif address == 0x69c0:
+        lines[i-1] = ""
+        line = change_instruction("add.b\t#0x53,(a0)",lines,i)
+        lines[i+1] = remove_instruction(lines,i+1)
+    elif address == 0x69d8:
+        lines[i-1] = ""
+        line = change_instruction("add.b\t#0x35,(a0)",lines,i)
+        lines[i+1] = remove_instruction(lines,i+1)
+    elif address == 0x69f0:
+        lines[i-1] = ""
+        line = change_instruction("add.b\t#0x2e,(a0)",lines,i)
+        lines[i+1] = remove_instruction(lines,i+1)
     return line
 
 def game_specific_bank_7(address,lines,i):
@@ -66,6 +82,10 @@ def game_specific_bank_9(address,lines,i):
     line = lines[i]
     if address == 0x6000:
         line = "\tCHECK_BANK\t9\n"+line
+    elif address == 0x60ae:
+        lines[i-1] = ""
+        line = change_instruction("sub.b\t#0x03,(a0)",lines,i)
+        lines[i+1] = remove_instruction(lines,i+1)
     return line
 
 def game_specific_bank_10(address,lines,i):
@@ -83,6 +103,12 @@ sc_dict[7]["function"] = game_specific_bank_7
 sc_dict[9]["function"] = game_specific_bank_9
 sc_dict[10]["function"] = game_specific_bank_10
 
+# bank #9
+scs = sc_dict[9]["source_changer"]
+scs.remove_error_in_next_line = {0x60b4}
+# bank #3
+scs = sc_dict[3]["source_changer"]
+scs.remove_error_in_next_line = {0x69ae,0x69c6,0x69de,0x69f6}
 
 dreg_dict = {'a':'d0','b':'d1'}
 areg_dict = {'x':'a2','y':'a3','u':'a4'}
@@ -309,6 +335,9 @@ def doit(bank):
         line = handle_special_addresses(input_dict,store_to_video,lines,i)
         lines[i] = line
         line = check_stack_usage(lines,i)
+
+        if "move + push cc had to be swapped" in line:
+            line = remove_error(line)
         ###############################################
         # game_specific
         line = process_jump_table(line)

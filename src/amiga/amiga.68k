@@ -40,8 +40,7 @@ start:
 
 	jra		_user
 screw:
-	.include "../src/cpu1_options.inc"
-	.include "../src/cpu2_options.inc"
+	.include "../src/options.inc"
 	
 	
 	.include "hardware/custom.i"
@@ -51,7 +50,7 @@ screw:
 
 	.include "blitter_macros.inc"
 	.include "sounds.inc"
-	.include "cpu1_data.inc"
+	.include "data.inc"
 	.include "utility_macros.inc"
 	
 AttnFlags = 0x128
@@ -400,8 +399,7 @@ BIT_FIRE_2 = 5
 	.global	osd_set_scroll_1
 	.global	osd_set_scroll_2
 	.global	osd_set_scroll_3
-	.global	osd_set_tilebank_8800
-	.global	osd_set_tilebank_8c00
+
 
 	.global osd_read_high_scores
 	.global osd_write_high_scores
@@ -883,23 +881,23 @@ demo_game:
 	move.l	a6,d0
 	clr.w	d0
 	move.l	d0,d1
-	add.l	#0x10000+CPU1_RAM_START,d1
-	move.l	d1,cpu1_ram_start_0000		| memory (0x0000-0xFFFF)
+	add.l	#0x10000+RAM_START,d1
+	move.l	d1,ram_start_0000		| memory (0x0000-0xFFFF)
 	
 	* relocate rom tables just after shared RAM
 	* memory is contiguous (only 1 segment of memory RAM+ROM)
 	* and 6809 memory access is way faster (no bank switching)
 	
 	* copy the ROM data
-	add.l	#CPU1_ROM_START-CPU1_RAM_START,d1
+	add.l	#ROM_START-RAM_START,d1
 	move.l 	d1,a1
-	move.w	#(0x10000-CPU1_ROM_START)/4-1,d0
+	move.w	#(0x10000-ROM_START)/4-1,d0
 	.else
 	* release mode
 
 	* copy the ROM data after RAM
-	lea		cpu1_rom_buffer,a1
-	move.w	#(0x10000-CPU1_ROM_START)/4-1,d0
+	lea		rom_buffer,a1
+	move.w	#(0x10000-ROM_START)/4-1,d0
 	.endif
 	
 	lea		cpu1_rom_base,a0
@@ -907,40 +905,8 @@ demo_game:
 	move.l	(a0)+,(a1)+
 	dbf		d0,0b
 
-	.ifne	OPT_ALIGNED_MEMORY
-	* compute ram start for dev mode
-	* align so real addresses LSW match actual arcade addresses
-	* and lower 16-bit match original RAM & even ROM offsets
-	*
-
-	move.l	cpu1_ram_start_0000,D1
-	move.l	d1,cpu2_videoram_start_2000		| memory (0x0000-0xFFFF)
-	move.l	d1,d2
-	add.l	#0x4000,d2
-	move.l	d2,cpu2_ram_start_0000
-	
-	* relocate rom tables just after shared RAM
-	* memory is contiguous (only 1 segment of memory RAM+ROM)
-	* and 6809 memory access is way faster (no bank switching)
-	
-	* copy the ROM data
-	add.l	#0x10000,d1
-	move.l 	d1,a1
-	move.l	d1,cpu2_rom_start_8000
-	move.w	#(0x10000-CPU2_ROM_START)/4-1,d0
-	.else
-	* release mode
-
-	* copy the ROM data after RAM
-	lea		cpu2_rom_buffer,a1
-	move.w	#(0x10000-CPU2_ROM_START)/4-1,d0
 	.endif
 	
-	lea		cpu2_rom_base,a0
-0:
-	move.l	(a0)+,(a1)+
-	dbf		d0,0b
-
 	
 	.ifndef 	RELEASE
 	pea		dump_and_quit
@@ -967,8 +933,7 @@ demo_game:
 	.endif
 
 
-	lea		object_type_table,a0
-	move.w	#-1,(0x340,a0)			| only those 2 signs are static
+
 	jbsr	cache_fg_tiles_address
 	jbsr	cache_bg_tiles_address
 	lea		bg_tile_address_table,A0
@@ -985,7 +950,6 @@ demo_game:
 	
 	tst.b	startup_menu_flag
 	jeq		1f
-	move.b	#4,current_menu_column    | on start
 	* install startup menu irq handler
 	move.l	system_vbr(pc),a1
 	pea		startup_level1_interrupt(pc)
@@ -1020,148 +984,16 @@ demo_game:
 	moveq	#0,d5           | clear d5 msw
 
 	moveq	#0,d0
-	jbsr	osd_set_cpu1_bank
-	moveq	#0,d0
-	jbsr	osd_set_cpu2_bank
+	jbsr	osd_set_bank
+
 	
-	* first, call init of cpu 2. We plugged a RTS after init so it doesn't enter the mainloop
-	* and returns there
-	CPU2_GET_MEMORY_START_AND_DP
-	move.l	a6,cpu2_m6809_direct_page_pointer		| DP=0 at start
+	GET_MEMORY_START_AND_DP
+
+
+	move.l	a6,m6809_direct_page_pointer		| DP=0 at start
 	move.l	a6,a5
+	jmp		boot_8000								| pass control to the cpu 1 core
 	
-	move.b	#1,currently_running_cpu+1
-	jbsr	cpu2_boot_8000
-	
-	CPU1_GET_MEMORY_START_AND_DP
-
-
-	move.l	a6,cpu1_m6809_direct_page_pointer		| DP=0 at start
-	move.l	a6,a5
-	clr.b	currently_running_cpu+1
-	jmp		cpu1_boot_8000								| pass control to the cpu 1 core
-	
-
-* called from cpu 2, each time shared memory is cleared
-* (MCU writes the settings back but here it does not as MCU
-* is not emulated)
-osd_set_dsw_settings:
-	move.b	#1,(timer_dsw_4251-0x4000,a6)    | 150 seconds, not 120
-	rts
-	
-	
-	.ifne	OPT_SPRITE_MIRRORING
-mirror_common_sprites:
-	move.l		sprite_table,a0
-	move.w	#0x3FF,d7
-0:
-	move.l	(a0)+,d0
-	jeq		100f
-	* sprite here, get clut table
-	move.l	d0,a1
-	move.w	#SPRITE_NB_CLUTS-1,d6
-1:
-	move.l	(a1)+,d1
-	jeq		2f
-	* clut exists
-	move.l	d1,a3
-	lea		((NB_PLAYFIELD_PLANES+1)*4+8,a3),a2
-	cmp.w	#-2,(a2)
-	jeq		2f
-	* we must generate mirrored data
-	jbsr	compute_mirror_bitplanes
-2:
-	dbf		d6,1b
-100:
-	dbf		d7,0b
-	* set top address as base for contextual mirror data
-	move.l	mirror_buffer_ptr,mirror_buffer_context_ptr
-	rts
-
-	
-* < A2: bitplane pointer list to fill
-* < A3: original bitplane pointers (with headers)
-	
-compute_mirror_bitplanes:
-	movem.l	d0-a6,-(a7)
-	* mirror exists: must first copy the bitplane data above
-	* a3 points on dimensions
-	* compute memory needed to clone the bitmap
-	move.l	mirror_buffer_ptr,a0
-	move.w	(a3)+,d4		| height
-	move.w	d4,d6 			| save height in d6
-	move.w	(a3)+,d5		| width in bytes + 2
-	addq	#4,a3			| skip rest to point on source bitplanes
-	subq	#2,d5			| adjust to real data width
-	mulu	d5,d4			| size of bitplane data
-	addq	#2,d5		    | make up
-	move.w	#NB_PLAYFIELD_PLANES-1+1,d3  | mask!!
-	mulu	d4,d3			| size of data to allocate
-
-	* first copy data so we can use in-place mirror routines (a bit wasteful but
-	* not a big issue as this happens at level start)
-	
-	move.w	#NB_PLAYFIELD_PLANES-1+1,d3  | mask!!
-100:
-	move.l	(a3)+,d1
-	jne		101f
-	* null source bitmap
-	clr.l	(a2)+
-	jra		2f		| next bitplane
-101:
-	move.l	d1,a1		| get bitplane data
-	move.l	a0,(a2)+		| store it
-	move.w	d4,d0
-	lsr.w	#1,d0
-	subq	#1,d0
-	* copy data
-1:
-	move.w	(a1)+,(a0)+
-	dbf		d0,1b
-	* check (too late) if the buffer overflowed. It will overflow on restore buffer so no risk of crashing
-	* just detect it and stop
-	.ifndef	RELEASE
-	cmp.l	#mirror_buffer_end,a0
-	jcs		0f
-	BREAKPOINT	"mirror buffer too small"
-	illegal
-0:
-	.endif
-2:
-	dbf		d3,100b
-	move.l	a0,mirror_buffer_ptr	| update for next time
-	* reset pointer, start mirroring
-	lea		((-NB_PLAYFIELD_PLANES-1)*4,a2),a0
-	move.w	#NB_PLAYFIELD_PLANES-1+1,d3  | mask!!
-	lea		mirror_table,a1
-	lea		mirror_function_table,a3
-	.ifndef	MC68020
-	move.w	d5,d0       | number of byte values (4: 16 bits + shifting)
-	add.w	d0,d0
-	move.l	(a3,d0.w),a3
-	.else
-	move.l	(a3,d5.w*2),a3		| compute mirror function once and for all
-	.endif
-0:
-	move.w	d6,d1		| height
-	subq	#1,d1		| minus one for dbf
-	move.l	(a0)+,d0	| bitplane data
-	jeq		1f
-	move.l	d0,a2
-	jsr		(a3)		| perform in-place mirror
-1:
-	dbf		d3,0b
-
-	movem.l	(a7)+,d0-a6
-	rts
-	.else
-compute_mirror_bitplanes:
-	rts
-	.endif
-
-copyright_message:
-	*.asciz	"ALL RIGHT RESEVED"
-	 .asciz	"AMIGA PORT : JOTD"
 
 	
 restore_custom_registers:
@@ -1789,37 +1621,21 @@ osd_set_context:
 
 	
 * < D0: bank number	
-osd_set_cpu1_bank:
+osd_set_bank:
 	moveq	#0,d7
 	move.b	d0,d7
 	.ifndef	RELEASE
-	* max is 0x1F but there's only 0xFF after 0x1A so...
-	cmp.w	#0x1A,d7
+	cmp.w	#12,d7
 	jcs 	0f
 	BREAKPOINT	"CPU1: Bank out of range (d7)"
 0:
 	.endif
 
-	lea		cpu1_banks,a0
+	lea		banks,a0
 	jbsr	compute_bank_base
-	move.l	a1,cpu1_bank_base
+	move.l	a1,bank_base
 	rts
 	
-* < D0: bank number	
-osd_set_cpu2_bank:
-	moveq	#0,d7
-	move.b	d0,d7
-	.ifndef	RELEASE
-	cmp.w	#0x4,d7
-	jcs 	0f
-	BREAKPOINT	"Bank 2 out of range (d7)"
-0:
-	.endif
-
-	lea		cpu2_banks,a0
-	jbsr	compute_bank_base
-	move.l	a1,cpu2_bank_base
-	rts
 	
 compute_bank_base:
 	swap	d7
@@ -1828,36 +1644,10 @@ compute_bank_base:
 	sub.l	#0x6000,a1		| so a1+address points on data
 	rts
 	
-call_irqs:
-	CPU1_GET_MEMORY_START_AND_DP
-	tst.b	copy_sprites
-	jeq		0f
-	clr.b	copy_sprites
+call_irq:
+	GET_MEMORY_START_AND_DP
 
-	
-	lea		(SPRITE_ADDRESS+SPRITE_BUFFER_SIZE-2*CURRENT_SPRITE_SIZE,a6),a0
-	moveq	#NB_TARGET_SPRITES-1,d7
-1:
-	move.l	(4,a0),(10,a0)
-	move.w	(8,a0),(14,a0)
-	sub.w	#CURRENT_SPRITE_SIZE,a0
-	dbf		d7,1b
-0:
-	jbsr	decode_mcu_inputs
 
-	move.w	currently_running_cpu,-(a7)
-	* we move the event queue processor from cpu #1 in the irq to avoid
-	* a nasty race condition that prevents scrolling to work or creates gaps
-	jbsr	cpu_init
-	move.l	#0x5780,d5		| re-set stack somewhere, hoping it doesn't conflict
-	move.b	#1,currently_running_cpu+1
-	jbsr	process_event_b40d
-	
-	jbsr	run_frame
-	move.w	(a7)+,currently_running_cpu
-	rts
-	
-cpu1_irq_body:
 	tst.b	cpu_interrupts
 	jne		0f
 	rts
@@ -1865,7 +1655,7 @@ cpu1_irq_body:
 	* reset most registers (not D5)
 	jbsr	cpu_init
 	* set base for RAM
-	CPU1_GET_MEMORY_START_AND_DP
+	GET_MEMORY_START_AND_DP
 	* should we set a saved copy of S or use the one that existed
 	* when the game was interrupted? depends if the game was interrupted
 	* in the original game code or in an osd function
@@ -1875,31 +1665,7 @@ cpu1_irq_body:
 	*
 	* end of ROM areas are filled with 0xFF for both cpus, we only need 256 bytes so that will probably work
 	move.l	cpu1_target_ssp_value,d5	
-	clr.b	currently_running_cpu+1
-	jra	cpu1_irq_8565
-	
-cpu2_irq_body:
-	tst.b	cpu_interrupts+1
-	jne		0f
-	rts
-0:
-	* reset most registers (not D5)
-	jbsr	cpu_init
-	* set base for RAM
-	CPU2_GET_MEMORY_START_AND_DP
-	* should we set a saved copy of S or use the one that existed
-	* when the game was interrupted? depends if the game was interrupted
-	* in the original game code or in an osd function
-	* screw it: point in unused ROM area
-	*
-	* note: this is going to need to map stack usages in ROM block
-	* not a problem for CPU #1 as memory is 64k in one block, but
-	# for CPU #2 because of memory sharing, the ROM has to be put in a
-	# separate block, so now stack needs to be pulled from ROM
-	move.l	cpu2_target_ssp_value,d5
-	
-	move.b	#1,currently_running_cpu+1
-	jra	cpu2_irq_8173
+	jra	irq_8565
 	
 
 * just in case some hardware calls nmi
@@ -2054,24 +1820,7 @@ level1_interrupt:
 
 	jbsr	call_irqs
 
-	.ifndef	RELEASE
-	jbsr	clock_read
-	move.w	game_logic_start_time,d1
-	sub.w	d0,d1
-	move.w	d1,game_logic_elapsed
-	.endif
-	
 
-	jbsr	handle_sounds_in_irq
-
-	* dynamic non black and non white color of energy bar
-	lea		life_bar_color,a0
-	move.b	(0x3FAD,a6),d0
-	jbsr	select_sprite_color
-	
-	lea		time_color,a0
-	move.b	(0x3FCD,a6),d0
-	jbsr	select_sprite_color
 	
 	
 	tst.b	frameskip
@@ -2223,82 +1972,8 @@ level1_interrupt:
 	jbsr	set_bobs_bitplanes
 	.endif
 	
-	.ifndef	RELEASE
-	jbsr	clock_read
-	move.w	gfx_logic_start_time,d1
-	sub.w	d0,d1
-	move.w	d1,gfx_logic_elapsed
 
-	tst.b	osd_debug_active
-	jeq		0f
 
-	
-	* Redrawing the overlay marks a HUD tile dirty PER CHARACTER, and
-	* update_hud_layer then recomposites every one of them in level 3 - which
-	* preempts level 1, so the cost lands inside whichever timing window the
-	* vblank falls in, and its chip RAM writes starve the blitter as well.
-	* At ~240 characters that was tens of ms a frame.  Refresh every 16th
-	* frame instead: still perfectly readable, 16x cheaper.
-	addq.b	#1,debug_refresh_count
-	move.b	debug_refresh_count,d0
-	and.b	#0x0F,d0
-	jne		20f
-	.set	row,5
-	CPU1_GET_MEMORY_START_IN_A6
-	WRITE_TEXT	scrollx_text,2
-	WRITE_TEXT	scrolly_text,2
-	WRITE_TEXT	hscrollx_text,2
-	WRITE_TEXT	max_scrollx_text,2
-	WRITE_TEXT	min_scrollx_text,2
-	WRITE_TEXT	game_time_text,2
-	WRITE_TEXT	gfx_time_text,2
-	WRITE_TEXT	nb_mirror_ops_text,2
-	WRITE_TEXT	max_nb_mirror_ops_text,2
-	WRITE_TEXT	nb_lost_mirrors_text,2
-	WRITE_TEXT	nb_bobs_text,2
-	WRITE_TEXT	nb_l1_bobs_text,2
-	WRITE_TEXT	nb_iso_bobs_text,2
-	WRITE_TEXT	blit_lines_text,2
-	WRITE_TEXT	overruns_text,2
-	WRITE_TEXT	skips_text,2
-	WRITE_TEXT	tile_time_text,2
-	WRITE_TEXT	erase_time_text,2
-	WRITE_TEXT	bob_time_text,2
-
-	.set		row,5
-	WRITE_HEX	game_scroll_x,3
-	WRITE_HEX	game_scroll_y,3
-	WRITE_HEX	host_scroll_x,3
-	WRITE_HEX	max_scroll_x,3
-	WRITE_HEX	min_scroll_x,3
-	
-
-	WRITE_HEX	game_logic_elapsed,3
-	WRITE_HEX	gfx_logic_elapsed,3
-	WRITE_HEX	nb_mirror_operations,3
-	WRITE_HEX	max_nb_mirror_operations,3
-	.if		OPT_BLIT_CHAIN_MODE==1
-	* non-zero means at least one queued flip was never performed, so some
-	* plane's orientation flag no longer matches its pixels
-	WRITE_HEX	nb_lost_mirrors,3
-	.endif
-	WRITE_HEX	nb_drawn_bobs,3
-	WRITE_HEX	nb_layer1_bobs,3
-	WRITE_HEX	nb_isolated_bobs,3
-	WRITE_HEX	blit_busy_lines,3
-	WRITE_HEX	nb_chain_overruns,3
-	.if		OPT_BLIT_CHAIN_MODE==1
-	WRITE_HEX	nb_adaptive_skips,3
-	.endif
-	WRITE_HEX	tile_logic_elapsed,3
-	WRITE_HEX	erase_elapsed,3
-	WRITE_HEX	bob_elapsed,3
-20:
-
-	
-0:
-	.endif
-	
 	
 	lea	_custom,a5
 	move.w	(intreqr,a5),d0
@@ -2329,68 +2004,7 @@ level1_interrupt:
 	.endif
     rte
 	
-handle_sounds_in_irq:
-	* scan sound commands (synthetic)
-	CPU1_GET_MEMORY_START_AND_DP
-	lea		(sound_table_4285+1,a6),a0  | skip credit direct MCU control
-	moveq	#1,d0
-0:
-	tst.b	(a0)+
-	jeq		1f
-	* != 0: ack & start sound
-	clr.b	(-1,a0)
-	jbsr 	osd_sound_start
-1:
-	addq	#1,d0
-	cmp.b	#0x11,d0
-	jne		0b
-	* scan music play
-	moveq	#0,d0
-	move.b	(snd_music_req_4380,a6),d0
-	jeq		osd_music_stop			| game wrote 0: stop music
-	jmi		playing_out				| still playing
-	st.b	(snd_music_req_4380,a6)		| set as playing
-	add.b	#0xF0,d0		| match our sound indexes
-	clr.b	_mt_E8Trigger
-	jbra	osd_sound_start
-playing_out:
 
-	* check for music trigger
-	move.b	_mt_E8Trigger,d0
-	jeq		0f
-	* workaround for stupid trigger firing several times
-	* this is annoying as hell and sometimes prevents follow-up music from
-	* starting
-
-	clr.b	(snd_music_req_4380,a6)		| set as not playing
-	jbsr	osd_music_stop
-	clr.b	_mt_E8Trigger
-
-	
-	
-	cmp.b	#2,d0
-	jne		1f
-	* trigger 2 is special, it tells the engine to
-	* continues music with the level-specific follow_up tune
-	st.b	(snd_music_req_4380,a6)		| set as playing
-	move.w	#MAIN_BGM_CONT_SND,d0
-	moveq	#0,d1
-	move.b	(starting_area_c5,a5),d1
-	lea		follow_up_tunes_table,a5
-	tst.b	(a5,d1.w)
-	jeq		10f
-	move.w	#ALT_BGM_CONT_SND,d0	
-10:
-	jbra	osd_sound_start
-
-1:
-	* track ended: ack
-	clr.b	(snd_music_req_4380,a6)
-0:
-	rts
-2:
-	clr.b	_mt_E8Trigger
-	rts
 	
 select_sprite_color:	
 	cmp.b	#0xE8,d0
@@ -2966,943 +2580,11 @@ copy_80:
 	move.w	(a2)+,(a3)+	
 	CPU_COPY_POST
 
-osd_latch_sprites:
-	st.b	copy_sprites
-	rts
+
 	
 	
 really_update_sprites:
-	.ifndef	RELEASE
-	clr.w	nb_drawn_bobs
-	clr.w	nb_layer1_bobs
-	move.l	#bob_draw_seq,bob_draw_seq_ptr
-	.endif
-	.ifndef	RELEASE
-	jbsr	clock_start
-	move.w	d0,-(a7)
-	jbsr	clock_read
-	move.w	d0,erase_start_time
-	move.w	(a7)+,d0
-	.endif
-
-	.ifne	OPT_SKIP_UNCHANGED_ERASE
-	* A stored key only means "nothing changed" if the globals every BOB is
-	* drawn through are also unchanged.  If any of them moved, no key can be
-	* trusted this frame and every BOB gets its normal restore.
-	clr.b	bob_key_valid
-	CPU1_GET_MEMORY_START_IN_A6
-	lea		(SPRITE_ADDRESS,a6),a0
-	move.l	a0,sprite_ram_base
-	moveq	#0,d0
-	move.b	(0x07f4,a0),d0
-	and.b	#1,d0
-	lsl.w	#8,d0
-	move.b	(0x07f5,a0),d0
-	cmp.w	sprite_xoffs,d0		| still last frame's value at this point
-	jne		99f
-	moveq	#0,d0
-	move.b	(0x07f7,a0),d0
-	cmp.w	sprite_yoffs,d0
-	jne		99f
-	move.w	game_scroll_y,d0
-	cmp.w	previous_key_scroll_y,d0
-	jne		99f
-	move.l	sprite_table,d0
-	cmp.l	previous_key_sprite_table,d0
-	jne		99f
-	st.b	bob_key_valid
-99:
-	move.w	game_scroll_y,previous_key_scroll_y
-	move.l	sprite_table,previous_key_sprite_table
-	.endif
-	
-	***********************
-	*********************
-	* draw current BOBs *
-	*********************
-	
-	CPU1_GET_MEMORY_START_IN_A6
-	lea		(SPRITE_ADDRESS,a6),a0
-
-*	int sprite_xoffs = m_spriteram[0x07f5] + ((m_spriteram[0x07f4] & 1) << 8);
-*	int sprite_yoffs = m_spriteram[0x07f7];
-
-*	lea		sprites_mock,a0
-	move.b	(0x07f4,a0),d0
-	and.b	#1,d0
-	lsl.w	#8,d0
-	move.b	(0x07f5,a0),d0
-	move.w	d0,sprite_xoffs	
-	move.b	(0x07f7,a0),sprite_yoffs+1  | no sign extension
-	
-	move.l	a0,after_last_sprite_ptr
-    lea _custom,A5
-	move.l	bob_previous_drawed_sprites(pc),a6
-	move.l	game_scroll_x,(a6)	| scroll stamp lives at offset 0; a6 is no
-					| longer a running cursor, each call below
-					| points it at its own slot
-	
-	* The rects must exist before the erase pass can decide anything, so run
-	* the draw passes once with bob_plan_only set: same geometry, same order,
-	* but no mirror command and no blit - only the rect, into
-	* bob_current_positions.  Then resolve which BOBs have no earlier-drawn
-	* BOB overlapping them, and only then erase and draw for real.
-	.ifne	OPT_ERASE_ELIM
-	* distance from the buffer being drawn to the pristine copy; the screen
-	* pointer alternates, so this has to be recomputed every frame
-	move.l	#background_restore_buffer,d0
-	sub.l	playfield_drawn_screen_ptr,d0
-	move.l	d0,restore_bias
-	.endif
-	st.b	bob_plan_only
-	jbsr	draw_low_pri_bobs
-	jbsr	draw_high_pri_bobs
-	clr.b	bob_plan_only
-
-	jbsr	erase_bobs
-	jbsr	draw_low_pri_bobs
-	jbsr	layer1_restamp
-	jbsr	draw_high_pri_bobs
-200:
 	rts
-
-	*------------------------------------------------------------
-	* erase_bobs
-	*------------------------------------------------------------
-erase_bobs:
-	* erase previous BOBs *
-	***********************
-	
-	move.l	bob_previous_drawed_sprites(pc),a4
-	move.l	(a4)+,d6		| value of scroll X/Y at the time of the draw
-	cmp.l	game_scroll_x,d6
-	seq		d6				| flag set: scrolling hasn't been updated since last draw
-	lea		_custom,a5
-
-
-	* clear previous positions
-	lea	background_restore_buffer,a0
-	move.l	playfield_drawn_screen_ptr(pc),a1
-	lea		object_type_table,a2
-	move.w	#NB_TARGET_SPRITES-1,d7
-
-	WAIT_BLIT
-	BLIT_LIST_BEGIN
-	WRITE_BLITTER_REG_WORD	#-1,bltalwm		| needed for blit_background
-	BLIT_LIST_END
-1:
-	move.w	(a4),d0
-	jmi		11f		| x=0: inactive (was bmi.b: the key test
-					| below pushes 11f out of short range)
-	move.w	(2,a4),d1
-	cmp.w	#BG_NB_LINES-ALWAYS_HIDDEN_HEIGHT,d1
-	jcc		11f				| too low: discard
-	and.w	#0xFFF0,d0		| align on 16 lower bound
-
-	.ifne	OPT_SKIP_UNCHANGED_ERASE
-	* Nothing this BOB is drawn from has changed?  Then update_one_bob is a
-	* pure function of those inputs, it will put the identical sprite at the
-	* identical place, and the old pixels are never visible.  Leave the slot
-	* alone - the draw pass rewrites it with the same values - and skip the
-	* restore.  No background is painted anywhere, so unlike a redraw from
-	* the restore buffer this cannot damage a BOB drawn before it and needs
-	* no overlap test.
-	tst.b	bob_key_valid
-	jeq		5f
-	movem.l	d0-d1/a3,-(a7)
-	moveq	#NB_TARGET_SPRITES-1,d0
-	sub.w	d7,d0			| slot index
-	lsl.w	#4,d0			| * CURRENT_SPRITE_SIZE
-	move.l	sprite_ram_base,a3
-	add.w	d0,a3
-	moveq	#0,d0
-	move.b	(TARGET_SPRITE_COLOR,a3),d0
-	and.w	#1,d0
-	lsl.w	#8,d0
-	move.b	(TARGET_SPRITE_X,a3),d0
-	add.w	bobs_host_scroll_x,d0
-	cmp.w	(10,a4),d0
-	jne		6f
-	move.b	(TARGET_SPRITE_Y,a3),d0
-	cmp.b	(12,a4),d0
-	jne		6f
-	move.b	(TARGET_SPRITE_ATTRIBUTES_1,a3),d0
-	cmp.b	(13,a4),d0
-	jne		6f
-	move.b	(TARGET_SPRITE_ATTRIBUTES_2,a3),d0
-	cmp.b	(14,a4),d0
-	jne		6f
-	move.b	(TARGET_SPRITE_COLOR,a3),d0
-	cmp.b	(15,a4),d0
-	jne		6f
-	* And the sprite code, which the key had no room for but which the entry
-	* already carries at offset 8 as the extended code.  Without this, an
-	* object animating in a fixed place - the ceiling fans - keeps the same
-	* key while its frame changes, the restore is skipped, and the frames
-	* stamp on top of each other.
-	moveq	#0,d0
-	move.b	(TARGET_SPRITE_CODE,a3),d0
-	moveq	#0,d1
-	move.b	(TARGET_SPRITE_ATTRIBUTES_1,a3),d1
-	and.w	#7,d1			| sprite bank
-	lsl.w	#7,d1
-	add.w	d1,d0			| extended code, as update_one_bob stores it
-	cmp.w	(8,a4),d0
-	jne		6f
-	movem.l	(a7)+,d0-d1/a3
-	jra		11f			| unchanged: no restore, slot left as it is
-6:
-	movem.l	(a7)+,d0-d1/a3
-5:
-	.endif
-
-	* clear area where the sprite was
-	move.l	#-1,(a4)+			| ack deletion by setting -1 in X & Y
-	move.w	(a4)+,d4			| height
-	move.w	(a4)+,d2		| width
-	move.w	(a4)+,d3		| object code
-	.ifne	OPT_ERASE_ELIM
-	* This BOB repaints its own background out of background_restore_buffer,
-	* so the only part of its old rectangle still needing a restore is the
-	* part the new rectangle will not cover.  Same height, same Y: that is a
-	* vertical strip of |dx| pixels, and dx is a multiple of 16 because X was
-	* aligned.  Anything else falls back to the full restore.
-	movem.l	d3/d5/a3,-(a7)
-	moveq	#NB_TARGET_SPRITES-1,d5
-	sub.w	d7,d5			| slot
-	lea		bob_self_erase,a3
-	tst.b	(a3,d5.w)
-	jeq		59f
-	lsl.w	#4,d5
-	lea		bob_current_positions,a3
-	add.w	d5,a3
-	move.w	(a3),d5			| new X
-	jmi		59f			| not drawn now: full restore
-	and.w	#0xFFF0,d5		| the stored X is raw; the old one above was
-					| aligned, so align this one or dx is not a
-					| multiple of 16 and the strip lands wrong
-	cmp.w	(2,a3),d1
-	jne		59f			| moved vertically: full restore
-	cmp.w	(4,a3),d4
-	jne		59f			| height changed: full restore
-	sub.w	d0,d5			| dx in pixels
-	jeq		58f			| did not move: nothing to restore at all
-	jpl		57f
-	* moved left: the exposed strip is at the right end of the old rect
-	neg.w	d5
-	lsr.w	#3,d5			| pixels -> bytes
-	cmp.w	d2,d5
-	jcc		59f			| moved further than its own width
-	move.w	d2,d3
-	sub.w	d5,d3
-	lsl.w	#3,d3
-	add.w	d3,d0
-	jra		56f
-57:
-	lsr.w	#3,d5
-	cmp.w	d2,d5
-	jcc		59f
-56:
-	move.w	d5,d2			| restore only the strip
-59:
-	movem.l	(a7)+,d3/d5/a3
-	jra		54f
-58:
-	movem.l	(a7)+,d3/d5/a3
-	jra		101f
-54:
-	.endif
-	tst.b	d6
-	jeq		10f				| scrolling active, don't try anything stupid
-	* same scroll values now and when the object was drawn. If the object is static
-	* we can safely skip the background restore, which is super nice to do to save blitter
-	* here the cases are very rare. Only weapon signs are static sprites.
-	tst.b	(a2,d3.w)
-	jne		101f			| static object in a static screen: don't erase
-10:
-	jbsr		blit_background
-101:
-	* the reads above walked 10 bytes of the entry, step over the key too
-	add.w	#PREVIOUS_SPRITE_SIZE-10,a4
-	dbf		d7,1b	
-	jra		12f
-11:
-	add.w	#PREVIOUS_SPRITE_SIZE,a4
-	dbf		d7,1b
-	.ifndef	RELEASE
-	jbsr	clock_read
-	move.w	erase_start_time,d1
-	sub.w	d0,d1
-	move.w	d1,erase_elapsed
-	.endif
-	.ifndef	RELEASE
-	jbsr	clock_start
-	move.w	d0,-(a7)
-	jbsr	clock_read
-	move.w	d0,bob_start_time
-	move.w	(a7)+,d0
-	.endif
-	rts
-
-	*------------------------------------------------------------
-	* draw_low_pri_bobs
-	*------------------------------------------------------------
-draw_low_pri_bobs:
-	move.l	sprite_table,d0
-	jeq		9f
-	move.l	d0,a4
-	lea		_custom,a5
-	* first pass: draw low-priority sprites
- 	clr.b	d6		| direction pass
-1:
-	move.l	after_last_sprite_ptr,a0
-	moveq	#NB_TARGET_SPRITES-1,d7
-2:
-	move.b	(TARGET_SPRITE_ATTRIBUTES_2,a0),d0
-	and.b	#0xE0,d0
-	jeq		0f
-	cmp.b	#3<<5,d0
-	jcc		0f
-	move.b	(TARGET_SPRITE_ATTRIBUTES_1,a0),d1
-	btst	#MIRROR_BIT,d1
-	sne		d1
-	cmp.b	d6,d1			| does this BOB belong to the current pass?
-	jne		0f
-	* a6 = THIS sprite slot's entry.  The table is indexed by slot now, so a
-	* BOB that is not drawn simply leaves its entry at -1 instead of the
-	* cursor not advancing - which is what makes entry i comparable with
-	* entry i of the previous frame.
-	moveq	#NB_TARGET_SPRITES-1,d1
-	sub.w	d7,d1			| slot 0..NB_TARGET_SPRITES-1
-	.ifne	OPT_ERASE_ELIM
-	move.l	a2,-(a7)
-	lea		bob_self_erase,a2
-	move.b	(a2,d1.w),bob_use_restore
-	move.l	(a7)+,a2
-	.endif
-	lsl.w	#4,d1			| * PREVIOUS_SPRITE_SIZE, which is 16 now
-	tst.b	bob_plan_only
-	jeq		97f
-	lea		bob_current_positions,a6	| plan pass: this frame's rects
-	add.l	d1,a6
-	jra		96f
-97:
-	move.l	bob_previous_drawed_sprites(pc),a6
-	lea		(4,a6),a6		| skip the stored scroll long
-	add.l	d1,a6
-96:
-	move.w	d6,-(a7)
-	jbsr	update_one_bob
-	move.w	(a7)+,d6
-0:
-	add.w	#CURRENT_SPRITE_SIZE,a0
-	dbf		d7,2b
-	not.b	d6			| pass 2: mirrored
-	jne		1b
-	
-9:
-	rts
-
-	*------------------------------------------------------------
-	* layer1_restamp
-	*------------------------------------------------------------
-layer1_restamp:
-	* Re-stamp layer 1 over the low priority BOBs just drawn.  The table is
-	* indexed by slot now, so rather than walking from the start up to a6 we
-	* walk every slot alongside sprite RAM and take the ones that belong to
-	* the low priority pass.  A slot still holding -1 was not drawn.
-	move.l	bob_previous_drawed_sprites(pc),a3
-	addq	#4,a3		| skip scroll
-	move.l	after_last_sprite_ptr,a2
-
-	WAIT_BLIT
-	BLIT_LIST_BEGIN
-	WRITE_BLITTER_REG_WORD	#-1,bltalwm		| needed for blit_background
-	BLIT_LIST_END
-
-	moveq	#NB_TARGET_SPRITES-1,d7
-10:
-	move.w	(a3),d0			| X
-	jmi		101f			| -1: slot not drawn this frame
-	move.b	(TARGET_SPRITE_ATTRIBUTES_2,a2),d3
-	and.b	#0xE0,d3
-	jeq		101f
-	cmp.b	#3<<5,d3
-	jcc		101f			| high priority: it sits above layer 1
-	move.w	(2,a3),d1		| Y
-	move.w	(4,a3),d4		| height
-	move.w	(6,a3),d2		| width in bytes
-	move.l	playfield_drawn_screen_ptr(pc),a1
-	lea		layer_1_restore_buffer,a0
-	.ifndef	RELEASE
-	addq.w	#1,nb_layer1_bobs
-	.endif
-	jbsr	blit_background_cookie_cut
-101:
-	lea		(PREVIOUS_SPRITE_SIZE,a3),a3
-	add.w	#CURRENT_SPRITE_SIZE,a2
-	dbf		d7,10b
-	rts
-
-	*------------------------------------------------------------
-	* draw_high_pri_bobs
-	*------------------------------------------------------------
-draw_high_pri_bobs:
-	move.l	sprite_table,d0
-	jeq		9f
-	move.l	d0,a4
-	lea		_custom,a5
-	* now draw the higher priority sprites, reload sprite pointer
- 	clr.b	d6		| direction pass
-1:
-	move.l	after_last_sprite_ptr,a0
-	moveq	#NB_TARGET_SPRITES-1,d7
-2:
-	move.b	(TARGET_SPRITE_ATTRIBUTES_2,a0),d0
-	cmp.b	#3<<5,d0
-	jcs		0f
-	move.b	(TARGET_SPRITE_ATTRIBUTES_1,a0),d1
-	btst	#MIRROR_BIT,d1
-	sne		d1
-	cmp.b	d6,d1			| does this BOB belong to the current pass?
-	jne		0f
-	
-	* a6 = THIS sprite slot's entry.  The table is indexed by slot now, so a
-	* BOB that is not drawn simply leaves its entry at -1 instead of the
-	* cursor not advancing - which is what makes entry i comparable with
-	* entry i of the previous frame.
-	moveq	#NB_TARGET_SPRITES-1,d1
-	sub.w	d7,d1			| slot 0..NB_TARGET_SPRITES-1
-	.ifne	OPT_ERASE_ELIM
-	move.l	a2,-(a7)
-	lea		bob_self_erase,a2
-	move.b	(a2,d1.w),bob_use_restore
-	move.l	(a7)+,a2
-	.endif
-	lsl.w	#4,d1			| * PREVIOUS_SPRITE_SIZE, which is 16 now
-	tst.b	bob_plan_only
-	jeq		97f
-	lea		bob_current_positions,a6	| plan pass: this frame's rects
-	add.l	d1,a6
-	jra		96f
-97:
-	move.l	bob_previous_drawed_sprites(pc),a6
-	lea		(4,a6),a6		| skip the stored scroll long
-	add.l	d1,a6
-96:
-	move.w	d6,-(a7)
-	jbsr	update_one_bob
-	move.w	(a7)+,d6
-0:
-	add.w	#CURRENT_SPRITE_SIZE,a0
-	dbf		d7,2b
-	not.b	d6			| pass 2: mirrored
-	jne		1b
-9:
-	rts
-
-
-	
-*void namcos86_state::draw_sprites(screen_device &screen, bitmap_ind16 &bitmap, const rectangle &cliprect)
-*{
-*	const uint8_t *source = &m_spriteram[0x0800-0x20]; /* the last is NOT a sprite */
-*	const uint8_t *finish = &m_spriteram[0];
-*	gfx_element *gfx = m_gfxdecode->gfx(2);
-*
-*	int sprite_xoffs = m_spriteram[0x07f5] + ((m_spriteram[0x07f4] & 1) << 8);
-*	int sprite_yoffs = m_spriteram[0x07f7];
-*
-*	int bank_sprites = m_gfxdecode->gfx(2)->elements() / 8;
-*
-*	while (source >= finish)
-*	{
-*		static const int sprite_size[4] = { 16, 8, 32, 4 };
-*		int attr1 = source[10];
-*		int attr2 = source[14];
-*		int color = source[12];
-*		int flipx = (attr1 & 0x20) >> 5;
-*		int flipy = (attr2 & 0x01);
-*		int sizex = sprite_size[(attr1 & 0xc0) >> 6];
-*		int sizey = sprite_size[(attr2 & 0x06) >> 1];
-*		int tx = (attr1 & 0x18) & (~(sizex-1));
-*		int ty = (attr2 & 0x18) & (~(sizey-1));
-*		int sx = source[13] + ((color & 0x01) << 8);
-*		int sy = -source[15] - sizey;
-*		int sprite = source[11];
-*		int sprite_bank = attr1 & 7;
-*		int priority = (source[14] & 0xe0) >> 5;
-*		int pri_mask = (0xff << (priority + 1)) & 0xff;
-*
-*		sprite &= bank_sprites-1;
-*		sprite += sprite_bank * bank_sprites;
-*		color = color >> 1;
-*
-*		sx += sprite_xoffs;
-*		sy -= sprite_yoffs;
-*
-*		if (flip_screen())
-*		{
-*			sx = -sx - sizex;
-*			sy = -sy - sizey;
-*			flipx ^= 1;
-*			flipy ^= 1;
-*		}
-*
-*		sy++;   /* sprites are buffered and delayed by one scanline */
-*
-*		gfx->set_source_clip(tx, sizex, ty, sizey);
-*		gfx->prio_transpen(bitmap,cliprect,
-*				sprite,
-*				color,
-*				flipx,flipy,
-*				sx & 0x1ff,
-*				((sy + 16) & 0xff) - 16,
-*				screen.priority(), pri_mask,0xf);
-*
-*		source -= 0x10;
-*	}
-*}
-
-
-sprite_size:
-	.byte	16, 8, 32, 4
-	
-compute_sprite_xy:
-	* attributes = buffered_spriteram[offs + 1]
-	* sx = buffered_spriteram[offs + 3] - 0x100 * (attributes & 0x01)
-
-	move.b	(TARGET_SPRITE_COLOR,a0),d0
-	and.b	#1,d0
-	lsl.w	#8,d0
-	move.b	(TARGET_SPRITE_X,a0),d0
-	add.w	sprite_xoffs,d0
-	and.w	#0x1FF,d0		| hardware X is 9 bits and wraps
-	* fold the top of the range to negative, so a BOB straddling the left edge
-	* has a small negative X instead of a value near 512.  The threshold has to
-	* sit above the rightmost on-screen position or the right edge folds too.
-	cmp.w	#288+64,d0
-	jcs		1f
-	sub.w	#0x200,d0
-1:
-	* sy = -source[15] - sizey
-	moveq	#0,d1
-	move.b	(TARGET_SPRITE_Y,a0),d1
-	neg.w	d1
-	* sy -= sizey        sizey = sprite_size[(attr2 & 0x06) >> 1]
-	moveq	#0,d3
-	move.b	(TARGET_SPRITE_ATTRIBUTES_2,a0),d3
-	lsr.b	#1,d3
-	and.w	#3,d3
-	lea		sprite_size(pc),a1
-	move.b	(a1,d3.w),d3		| d3 = 16 / 8 / 32 / 4, high bits already 0
-	sub.w	d3,d1
-
-	* sy -= sprite_yoffs
-	sub.w	sprite_yoffs,d1
-
-	* ((sy + 16) & 0xff) - 16   -- LAST step of the hardware formula
-	* sy++   (one-scanline sprite buffer delay) (make it two)
-	add.w	#18,d1
-	and.w	#0xFF,d1
-	sub.w	#16,d1
-
-	* ---- host-side alignment, applied AFTER the hardware wrap --------------
-	* Start at 0 and tune against a MAME screenshot of the same frame.
-	* The old -8 was compensating for the two bugs above, so it is meaningless
-	* now.  See the note on tile alignment below.
-	.ifne	SPRITE_Y_CORRECTION
-	add.w	#SPRITE_Y_CORRECTION,d1
-	.endif
-
-	.ifne	SPRITE_X_CORRECTION
-	add.w	#SPRITE_X_CORRECTION,d0
-	.endif
-		
-	rts
-	
-update_one_bob:
-
-	move.l	A0,-(a7)
-
-	.ifne	OPT_SKIP_UNCHANGED_ERASE
-	* Record what this BOB is drawn from, at offsets 10..15 of its slot, so
-	* next frame's erase pass can ask whether any of it moved.  a6 is still
-	* the slot base here - the rect itself is written through (a6)+ later.
-	* The host scroll is folded into the X sum on purpose: a world-static
-	* object has a falling raw X and a rising scroll, so its sum is constant
-	* and it keeps its key while the screen scrolls under it.
-	moveq	#0,d1
-	move.b	(TARGET_SPRITE_COLOR,a0),d1
-	and.w	#1,d1			| bit 0 is the X msb
-	lsl.w	#8,d1
-	move.b	(TARGET_SPRITE_X,a0),d1
-	add.w	bobs_host_scroll_x,d1
-	move.w	d1,(10,a6)
-	move.b	(TARGET_SPRITE_Y,a0),(12,a6)
-	move.b	(TARGET_SPRITE_ATTRIBUTES_1,a0),(13,a6)
-	move.b	(TARGET_SPRITE_ATTRIBUTES_2,a0),(14,a6)
-	move.b	(TARGET_SPRITE_COLOR,a0),(15,a6)
-	.endif
-	moveq	#0,d1
-	moveq	#0,d2
-	move.b	(TARGET_SPRITE_CODE,a0),d2
-	move.b	(TARGET_SPRITE_ATTRIBUTES_1,a0),d1
-	
-	and.b	#7,d1				| sprite bank
-	lsl.w	#7,d1				| times 0x80
-	add.w	d1,d2				| extended sprite code
-
-	jbsr	compute_sprite_xy
-	cmp.w	#288,d0
-	jge		2f			| origin off to the right
-	cmp.w	#-32,d0
-	jle		2f			| fully off to the left
-	move.b	(TARGET_SPRITE_ATTRIBUTES_1,a0),d3	
-	.if		OPT_MIRROR_TEST==1
-	bset	#MIRROR_BIT,d3
-	move.b	d3,(TARGET_SPRITE_ATTRIBUTES_1,a0)
-	.endif
-	
-
-33:
-* < a0: pointer on sprite structure
-* > d0: size X  (0=16, 1=8, 2=32, 3=4)
-* > d1: size Y
-* > d2: translation X (0,8,0x10,0x18)
-* > d3: translation Y
-	movem.w	d0-d3,-(a7)
-	jbsr	get_sprite_pos_and_size_offset
-	lea		sprite_translation_data,a1
-	movem.w	d0-d3,(a1)
-	movem.w	(a7)+,d0-d3
-	
-	.ifndef	NO68020
-	move.l	(a4,d2.w*4),d4		| get pointer from shared bob table
-	.else
-	add.w 	d2,d2
-	add.w 	d2,d2
-	move.l	(a4,d2.w),d4		| get pointer from shared bob table
-	.endif
-	.ifdef	RELEASE
-	jeq		2f				| can theorically happen as sprite update is not atomic (it could be...)
-	.else
-	jne		100f
-	* in dev mode, break if we try to display a non-existing bob
-	jbsr	get_sprite_pos_and_size_offset
-
-	move.b	(TARGET_SPRITE_CODE,a0),d2
-	move.b	(TARGET_SPRITE_ATTRIBUTES_1,a0),d5
-	
-	and.b	#7,d5				| sprite bank
-	lsl.w	#7,d5				| times 0x80
-	add.w	d5,d2				| extended sprite code
-
-	move.w	d2,d6				| save in d6 for later
-	moveq	#0,d3
-	move.b	(TARGET_SPRITE_COLOR,a0),d3
-	lsr.b	#1,d3
-
-	COLOR0_FLASH	0xF00
-	*BREAKPOINT	"unregistered sprite clut (D0=sizex, D1=sizey, D2=code, D3=clut)"
-	jra		2f
-100:
-	.endif
-200:
-	* now select Y flip, note it down in sprite_flip_y variable for later
-	move.b	(TARGET_SPRITE_ATTRIBUTES_2,a0),d2
-*		int flipy = (attr2 & 0x01);
-	btst	#0,d2
-	sne		sprite_flip_y
-
-	* now select proper clut
-	moveq	#0,d2
-	move.b	(TARGET_SPRITE_COLOR,a0),d2
-	bclr.b	#0,d2
-	move.l	d4,a0
-	.ifdef MC68020
-	move.l	(a0,d2.w*2),d4
-	.else
-	add.w	d2,d2
-	move.l	(a0,d2.w),d4
-	.endif
-	jeq		2f		| invalid clut: can happen in transition phases
-
-	move.l	d4,a0
-	* there are no dimension values. Everything is 32x32, no need to skip anything
-	move.l	a0,raw_32x32_sprite_data
-	
-	* 32x32 sprite+cluts are chosen. Now see if we must create a sub-sprite
-	clr.w	blitter_modulo_shift
-	
-	cmp.w	#2,size_x
-	jeq 	40f
-	.ifndef	RELEASE
-	btst	#0,size_x
-	jeq		44f
-	BREAKPOINT	"size x is 8 or 4"
-	.endif
-44:
-	move.w	#2,blitter_modulo_shift
-	* size X is 16 which we support with some effort
-	* if mirror is set and width is 16 pixels, we have to change clipping area
-	* else mirroring will make the engine pick the wrong tile
-	btst	#MIRROR_BIT,d3
-	jeq		45f
-	bchg	#4,translation_x+1	| 0 <=> 0x10	
-45:
-	* now optimization phase to avoid to dynamically compute 16x?? tile
-	* by just pointing on a pre-computed table with offset. 4 cases are common
-	* and if it's another case, then compute dynamically, but it's more expensive
-	* as we have to copy the 7 pointers and add something. With those 4 common cases,
-	* a quick word compare and we just add an offset to point on the proper shifted table
-	move.l	translation_x,d4
-	jeq		46f  | 16x16 or 16x32 but origin = (0,0): don't do anything, modulo is enough
-	cmp.l	#0x00100000,d4
-	jne		451f
-	* X=16,Y=0
-	lea	(32,a0),a0
-	jra		46f
-451:
-	cmp.l	#0x00100010,d4
-	jne		452f
-	* X=16,Y=16
-	lea	(64,a0),a0
-	jra		46f
-452:
-	cmp.l	#0x00000010,d4
-	jne		45f
-	* X=16,Y=16
-	lea	(64+32,a0),a0
-	jra		46f
-45:
-	* not sure it is even called
-	jbsr	compose_16xw_dynamic_bob
-46:
-	move.w	#0x10,d4		| height
-	cmp.w	#2,size_y
-	jne		47f
-	move.w	#0x20,d4		| 16x32
-47:
-	moveq	#4,d5			| width
-	jra		size_and_translation_done
-40:
-	* size X = 32
-	* now if translation_y is 0 and size_y = 32 we have a full 32x32 sprite
-	* (which is the most frequent case)
-	move.w	#6,d5		| X = 32
-	move.w	#0x20,d4		| full size
-	cmp.w	#2,size_y
-	jeq		size_and_translation_done
-	* size_y is not full, so it's not 32x32. Another frequent case is 32x16
-	* with translation_y = 0x10
-	cmp.w	#0x10,translation_y
-	jne		41f			| not 0x10: screw it, we compute dynamic bitplanes
-	* y translation = 0x10, just select the proper plane table
-	lea	(64+32,a0),a0
-	jra		42f
-41:	
-	* X size = 32 but Y size and offset are different: compute dynamic bob planes
-	jbsr	compose_32xsy_dynamic_bob
-42:
-	lea		sprite_size,a1
-	move.w	d3,-(a7)
-	move.w	size_y,d3
-	move.b	(a1,d3.w),d4	| Y size in pixels
-	move.w	(a7)+,d3
-
-*	add.w	(a0)+,d1		| add offset to Y
-*	* A0 points on the first bitplane of the bob
-*	addq 	#2,a0
-
-size_and_translation_done:
-
-*		int flipx = (attr1 & 0x20) >> 5;
-
-	* Clip to the visible band while d1 is still the arcade's screen Y, before
-	* the scroll is folded in.  This is what keeps the parked sprites out: they
-	* sit entirely in the gutter above FIRST_VISIBLE_LINE, so the display never
-	* scans them on the arcade, but written into the buffer they are only just
-	* outside the window and come into view as soon as it moves - which is why
-	* they only ever showed on the levels that scroll vertically.
-	*
-	* Same test as the converter's python filter, and it has to stay the same:
-	* if the two disagree about what is visible you get sprites with no clut.
-	*
-	* d4 is the height and is still positive here - sprite_flip_y negates it
-	* further down - and d1 is put back, so no spare register is needed.
-	cmp.w	#FIRST_VISIBLE_LINE+NB_VISIBLE_LINES,d1
-	jge		2f			| starts below the visible band
-	add.w	d4,d1
-	cmp.w	#FIRST_VISIBLE_LINE,d1
-	jle		2f			| ends at or above its first line
-	sub.w	d4,d1
-	* BOBs must follow screen scroll
-	add.w	bobs_game_scroll_y,d1
-	add.w 	bobs_host_scroll_x,d0
-	
-	* D0 and D1 are already set
-	move.l	(NB_PLAYFIELD_PLANES*4,a0),d2
-	jeq	2f		| mask is zero: blank tile => skip
-	
-	move.l		playfield_drawn_screen_ptr(pc),a1
-	
-	move.l	d2,a3
-	* now 2 cases: if Y is negative, we have to clip, else normal
-	tst		d1
-	jpl		8f
-	* negative: can happen specially on vertical levels
-	* convert that to clip
-	add.w	d1,d4		| reduce height
-	jeq		2f
-	jmi		2f			| too high => skip
-	neg		d1			| make it positive again
-	* now multiply d1 by number of bytes per bob source row
-	* we only have 2 cases here: 4 and 6 (technically big boss 
-	* could qualify but it doesn't happen)
-	add.w	d1,d1		| times 2
-	cmp.w	#6,d5
-	jne		7f
-	add.w	d1,d1		| times 4 (double width)
-7:
-	move.w	d5,d2		| width in bytes, 4 for 16 pixels+shift
-	move.w	d1,d5		| set Y offset
-	moveq	#0,d1		| and coord = 0
-
-	
-	* store attributes for clipped sprite erase (unless blocked)
-	move.w	d0,(a6)+			| store current sprite attributes to previous ones
-	clr.w	(a6)+			    | store current sprite attributes to previous ones
-	move.w	d4,(a6)+			| store height
-	move.w	d2,(a6)+			| store width in bytes
-	move.w	d6,(a6)+			| object code
-	jra		9f
-
-8:
-	cmp.w	#BG_NB_LINES-ALWAYS_HIDDEN_HEIGHT,d1
-	jcc		2f		| avoid out of screen
-
-	* note down that this bob will have to be erased
-	* store attributes for non-clipped sprite erase
-
-
-
-	* store attributes for clipped sprite erase (unless blocked)
-	move.w	d0,(a6)+			| store current sprite attributes to previous ones
-	move.w	d1,(a6)+			| store current sprite attributes to previous ones
-	move.w	d4,(a6)+			| store height
-	move.w	d5,(a6)+			| store width in bytes
-	move.w	d6,(a6)+			| object code
-
-	move.w	d5,d2			| width in bytes, 4 for 16 pixels+shift
-	moveq	#0,d5			| Y-offset
-
-9:
-	tst.b	sprite_flip_y
-	jeq		10f
-	neg.w	d4
-10:
-* now we have to check if mirror must be performed, either by doing this in-place
-* or by selecting already mirrored data
-* here we never pre-mirror stuff, not enough chip!
-*	tst.w		((NB_PLAYFIELD_PLANES+1)*4,a0)		| load mirrored data pointers
-*	jmi		101f		| invalid pointers: we must do in-place
-*	btst	#MIRROR_BIT,d3
-*	jeq		102f
-*	* to mirror, just change pointer list
-*	lea	((NB_PLAYFIELD_PLANES+1)*4,a0),a0
-*	* and skip mirroring bit
-*	jra		103f
-101:
-	btst	#MIRROR_BIT,d3
-102:
-	sne		d3		| convert attribute to boolean 0/ff for mirror_sprite_planes
-	* the plan pass must NOT queue a mirror: every queued command runs before
-	* any draw, so two BOBs sharing a sheet cell in opposite orientations
-	* would both end up reading whichever flip landed last.
-	tst.b	bob_plan_only
-	jne		103f
-	jbsr	mirror_sprite_planes_32x32
-103:	
-
-	moveq	#NB_PLAYFIELD_PLANES,d3
-	.ifndef	RELEASE
-	addq.w	#1,nb_drawn_bobs
-	* note this BOB's rect entry in draw order.  a6 sits 10 bytes past the
-	* entry base here, the five words update_one_bob has just written.
-	tst.b	bob_plan_only
-	jeq		95f		| only the plan pass records order
-	move.l	a1,-(a7)
-	move.l	d0,-(a7)
-	move.l	bob_draw_seq_ptr,a1
-	move.l	a6,d0
-	sub.l	#10,d0
-	move.l	d0,(a1)+
-	move.l	a1,bob_draw_seq_ptr
-	move.l	(a7)+,d0
-	move.l	(a7)+,a1
-95:
-	.endif
-	tst.b	bob_plan_only
-	jne		2f			| plan pass: the rect is all we wanted
-	jbsr	blit_planes_any_internal_cookie_cut
-2:
-	move.l	(a7)+,a0
-	rts
-
-sprite_flip_y:
-	.word	0
-raw_32x32_sprite_data:
-	.long	0
-	
-compose_32xsy_dynamic_bob:
-	movem.l	d0-d3,-(a7)
-	lea		dynamic_bob,a1
-	moveq	#NB_PLAYFIELD_PLANES,d3
-	moveq	#0,d1
-	move.w	translation_y,d1
-	add.w	d1,d1
-	add.w	d1,d1		| times 4
-0:
-	move.l	(a0)+,d0
-	jeq		1f
-	* non-null: add an offset
-	add.l	d1,d0
-1:
-	* and store
-	move.l	d0,(a1)+
-	dbf		d3,0b
-	lea		dynamic_bob,a0
-	movem.l	(a7)+,d0-d3
-	RTS
-
-* < A0: bitplane list
-* > A0: 16xw sprite structure (shifted bitplanes)
-compose_16xw_dynamic_bob:
-	movem.l	d0-d3,-(a7)
-	lea		dynamic_bob,a1
-	moveq	#NB_PLAYFIELD_PLANES,d3
-	* pre compute offset
-	moveq	#0,d1
-	move.w	translation_x,d1
-	lsr.w	#3,d1		| 0 or 2
-	* Y offset
-	move.w	translation_y,d2
-	jeq		0f
-	add.w	d2,d2
-	add.w	d2,d2
-	add.w	d2,d1		| total byte shift to apply to bob data for each plane
-0:
-	move.l	(a0)+,d0
-	jeq		1f
-	* non-null: add an offset
-	add.l	d1,d0
-1:
-	* and store
-	move.l	d0,(a1)+
-	dbf		d3,0b
-	lea		dynamic_bob,a0
-	movem.l	(a7)+,d0-d3
-	RTS
 
 * mirror 32x32 tile, either the tile we're going to display
 * or the original source of the clipped 16x16, 32x16, whatever
@@ -4965,23 +3647,16 @@ osd_set_y_scroll_register:
 	
 * a0=screen address
 * we need to update code+attr anyway
-osd_video_byte_dirty_cpu1:
+osd_video_byte_dirty:
 	move.l	a0,-(a7)
 	move.l	a0,d7
 	bclr	#0,d7
 	move.l	d7,a0
-	jbsr 	osd_video_word_dirty_cpu1
+	jbsr 	osd_video_word_dirty
 	move.l	(a7)+,a0
 	rts
 	
-osd_video_byte_dirty_cpu2:
-	move.l	a0,-(a7)
-	move.l	a0,d7
-	bclr	#0,d7
-	move.l	d7,a0
-	jbsr 	osd_video_word_dirty_cpu2
-	move.l	(a7)+,a0
-	rts
+
 
 * a0=screen address (preserved)
 * a6=ram base
@@ -4992,7 +3667,7 @@ osd_video_byte_dirty_cpu2:
 
 * allows 0000-4000 range
 
-osd_video_word_dirty_cpu1:
+osd_video_word_dirty:
 	movem.l	a0-a1,-(a7)
 	move.l	a0,d7		| save address
 	sub.l	a6,d7
@@ -5061,14 +3736,6 @@ update_the_layer:
 	dbf		D0,0b
 	rts
 	
-osd_video_word_dirty_cpu2:
-	move.l	a6,-(a7)
-	lea	(0x2000,a4),a6		| set video base (which is cpu1 ram zero address) & shift it to match cpu1
-	jbsr 	osd_video_word_dirty_cpu1
-	move.l	(a7)+,a6
-	rts
-
-
 osd_w_videoram_out:
 	rts	
 	
@@ -5693,189 +4360,8 @@ compute_bg_tile_xy:
 
 update_fg_tile:
 	ACK_TILE_DIRTY
-
-	* if < 0x208 bail out as not visible
-	cmp.w	#0x208,d7
-	jcc		0f
-	rts
-0:
-
-	add.w	#FG_SCREEN_TILE_ADDRESS,d7
-	moveq	#0,d0
-	move.b	(a6,d7.w),d0		| code
-	move.b	(1,a6,d7.w),d1		| attribute
-	sub.w	#FG_SCREEN_TILE_ADDRESS,d7
-	
-	cmp.w	#0xDA2,d7
-	jne		0f
-	cmp.b	#0xA,d0
-	jne		2f
-	* change color palette for non-white as blue (default red)
-	move.w	#0x00F,d4
-	jra 	1f
-2:
-	* re-set normal red color
-	move.w	#0xF00,d4
-1:	
-	move.w	d4,area_select_color1
-	move.w	d4,area_select_color2
-0:
-	cmp.w	#0xFC8,d7
-	jcs		0f
-	* time value: 0xE4: red, 0xF0: yellow, 0xE8: green
-	* we have to change this using copper
-	move.b	#0xE4,d1	| non-black/non-white (default red)
-0:
-
-*   uncomment: fix 'O' for nonblank
-*	cmp.b	#0xFF,d0
-*	jeq		0f
-*	
-*	move.b	#0x18,d0
-*	move.b	#0xFC,d1
-*0:
-	
-	DECODE_CODE_AND_ATTRIBUTES
-	lsr.b	#2,d3	| divide attribute by 4 on fg tiles
-
-	
-
-	* enable/disable gradient for "Rolling Thunder" big title
-	* we use a 3-color sprite layer white/black/red we cannot
-	* have more colors than that but with a few copper hacks it's 
-	* barely noticeable
-	cmp.w	#0x512,d7
-	jne		0f
-	lea		enable_gray_gradient,a0
-	move.w	#copjmp2,(a0)
-	lea		enable2_gray_gradient,a0
-	move.w	#copjmp2,(a0)
-	* default: disable copper bar
-	cmp.b	#0xFE/4,d3
-	jne		0f
-	cmp.b	#3,d2
-	jne		0f
-	* enable copper bar
-	lea		enable_gray_gradient,a0
-	move.w	#0x1FE,(a0)		| nop: copper bar active
-	lea		enable2_gray_gradient,a0
-	move.w	#0x1FE,(a0)		| nop: copper bar active
-0:
-	* D7 is even, 0-0xFFF, no need to divide then multiply to get 2 bytes
-	lea		fg_tile_address_table,a1
-	move.w	(a1,d7.w),d0
-	jmi		111f         | not visible: skip
-	moveq	#0,d1
-	move.b	d0,d1
-	lsr.w	#8,d0		| X
-
-	* select which destination sprite (0-4)
-	move.w	d0,d4
-	lea		hw_sprite_pointers,a1
-	and.w	#0xF8,d4		| divide by 8 (8*8=64 pixels)
-	lsr.w 	#1,d4			| then multiply by 4 to get proper sprite number
-	lea	(a1,d4.w),a1
-
-	
-	and.w	#0x7,d0		| dest X offset
-	lsl.w	#7,d1		| dest Y offset (8*8*2 pixels per row)
-	add.w	d0,d1
-	sub.w	#0x40-0x10,d1	| make higher (-0x40) & skip control word (+0x10)
-	
-	* get 1 pointer for 1 sprite
-	move.l	(a1),a1
-	
-	* add offset to destination
-	add.w	d1,a1
-	
-	* now get source data
-	lea		fg_character_table,a0
-
-
-	* updating bitplanes
-
-	.ifdef	MC68020
-	move.l	(a0,d2.w*4),d0		| tile pointer as LONG!
-	.else
-	add.w	d2,d2
-	add.w	d2,d2	
-	move.l	(a0,d2.w),d0		| tile pointer as LONG!
-	.endif
-	
-	.ifdef	RELEASE
-	jeq		11f 	| can happen when tile code is read when screen is being erased	
-	.else
-	jne		12f
-	.ifndef	MC68020
-	lsr.w	#2,d2
-	.endif
-	add.w	#FG_SCREEN_TILE_ADDRESS,d7
-	**COLOR0_FLASH	0x00F
-	*BREAKPOINT	"unregistered game tile (in D2, at address D7)"	
-
-	jra		11f
-	.endif
-12:
-	move.l	d0,a4
-	.ifdef	MC68020
-	move.l	(a4,d3.w*4),d0	| get proper clut
-	.else
-	add.w	d3,d3
-	add.w	d3,d3	
-	move.l	(a4,d3.w),d0	| get proper clut
-	.endif
-	jeq		111f
-	
-	
-	move.l	d0,a4		| directly pointer on tile bitplanes
-	
-	
-
-	* first plane: first sprite
-	NEXT_SOURCE_PLANE
-	moveq	#7,d1
-0:
-	move.b	(a0)+,d0
-	move.b	d0,(a1)
-	add.w	#16,a1
-	dbf		d1,0b
-	* second plane: first sprite, with a 8 offset
-	NEXT_SOURCE_PLANE
-	moveq	#7,d1
-	sub.w	#16*8-8,a1
-0:
-	move.b	(a0)+,d0
-	move.b	d0,(a1)
-	add.w	#16,a1
-	dbf		d1,0b
-
-11:
-	rts
-110:
-	move.w	(a7)+,d1
-	move.w	(a7)+,d0
 	rts
 
-111:
-	moveq	#7,d1
-0:
-	clr.b	(a1)
-	add.w	#16,a1
-	dbf		d1,0b
-	moveq	#7,d1
-	sub.w	#16*8-8,a1
-0:
-	clr.b	(a1)
-	add.w	#16,a1
-	dbf		d1,0b
-
-11:
-	rts
-
-
-empty_row:
-	.skip	8
-		
 * < d0.w: x
 * < d1.w: y
 * < a1: sprite pos table (depending on height)
@@ -6006,12 +4492,7 @@ object_type_table:
 	.include	"palette.68k"
 osd_debug_hook:
 	rts
-	
-	.include	"cpu_coroutine.68k"
-	
-sync_deadlock:
-	BREAKPOINT	"deadlock while syncing CPUs"
-	rts
+
 	
 osd_read_p1_inputs:
 	move.b	 player_1_controls,d0
@@ -6055,175 +4536,6 @@ osd_set_back_color:
 	RTS
 	
 
-	.macro	IS_GAME_PLAYING
-	cmp.b 	#6,(dp_state_cpu1_02+0x5600,a6)
-	.endm
-	
-* < A6: CPU1 ram base
-decode_mcu_inputs:
-	movem.l	a0/d1,-(a7)
-	lea		keyboard_table(pc),a0
-	tst.b	coin1_requested
-	jeq		0f
-	clr.b	coin1_requested
-	st.b	detect_controllers
-	cmp.b	#9,(nb_credits_418a,a6)
-	jeq		0f
-	move.w	#CREDIT_00_SND,d0
-	jbsr	osd_sound_start
-	
-	addq.b	#1,(nb_credits_418a,a6)
-	add.b	#1,(mcu_flag_41a5,a6)      | also has number of credits
-0:
-
-	tst.b	coin2_requested
-	beq.b	0f
-	subq.b	#1,coin2_requested
-	st.b	detect_controllers
-	cmp.b	#9,(nb_credits_418a,a6)
-	jeq		0f
-	move.w	#CREDIT_00_SND,d0
-	jbsr	osd_sound_start
-	addq.b	#1,(nb_credits_418a,a6)
-	add.b	#1,(mcu_flag_41a5,a6)      | also has number of credits
-	cmp.b	#9,(nb_credits_418a,a6)
-	jeq		0f
-	addq.b	#1,(nb_credits_418a,a6)
-	add.b	#1,(mcu_flag_41a5,a6)      | also has number of credits
-0:	
-	clr.b	(mcu_game_start_flag_418c,a6)
-	tst.b	(1,a0)		| "1" key like in MAME
-	beq.b	0f
-	st.b	detect_controllers
-	clr.b	(1,a0)
-	move.b	#1,(mcu_game_start_flag_418c,a6)
-	jra		1f
-0:	
-	tst.b	(2,a0)		| "2" key like in MAME
-	beq.b	0f
-	st.b	detect_controllers
-	clr.b	(2,a0)
-	move.b	#1,(mcu_game_start_flag_418c,a6)
-	move.b	#1,(mcu_2p_flag_418e,a6)
-	BREAKPOINT	"2P"
-0:
-1:	
-	lea		(jump_1p_edge_4276,a6),a0
-	clr.l	(a0)+
-	clr.l	(a0)+
-	clr.l	(a0)+
-	move.l	joypad_1_state,d1
-	move.l	_previous_joypad_1_state,d2
-	
-	btst	#JPB_BTN_RED,d1
-	jeq		0f
-	move.b  #1,(fire_1p_level_4279,a6)
-	btst	#JPB_BTN_RED,d2
-	jne		0f					| previously pressed
-	move.b	#1,(fire_1p_edge_4278,a6)		| fire
-	IS_GAME_PLAYING | game playing?
-	jeq		0f
-	* insert coin
-	move.b	#1,coin1_requested
-0:
-	btst	#JPB_BTN_BLU,d1
-	jeq		0f
-	move.b  #1,(jump_1p_level_4277,a6)
-	btst	#JPB_BTN_BLU,d2
-	jne		0f					| previously pressed
-	move.b	#1,(jump_1p_edge_4276,a6)		| jump
-0:
-	btst	#JPB_BTN_UP,d1
-	jeq		0f
-	move.b	#1,(up_level_427b,a6)
-	IS_GAME_PLAYING
-	jeq		0f
-	move.b	#1,(mcu_game_start_flag_418c,a6)
-	clr.b	(mcu_2p_flag_418e,a6)
-0:
-	btst	#JPB_BTN_DOWN,d1
-	jeq		0f
-	move.b	#1,(down_level_427d,a6)
-	IS_GAME_PLAYING
-	jeq		0f
-	move.b	#1,(mcu_game_start_flag_418c,a6)
-	move.b	#1,(mcu_2p_flag_418e,a6)
-0:
-	btst	#JPB_BTN_RIGHT,d1
-	jeq		0f
-	move.b	#1,(right_level_427f,a6)
-	btst	#JPB_BTN_RIGHT,d2
-	jne		0f
-	move.b	#1,(right_edge_427e,a6)
-0:
-	btst	#JPB_BTN_LEFT,d1
-	jeq		0f
-	move.b	#1,(left_level_4281,a6)
-	btst	#JPB_BTN_LEFT,d2
-	jne		0f
-	move.b	#1,(left_edge_4280,a6)
-0:
-	btst	#JPB_BTN_PLAY,d1
-	beq.b	0f
-	btst	#JPB_BTN_PLAY,d2
-	bne.b	0f
-	jbsr		toggle_pause
-0:
-	move.l	d1,_previous_joypad_1_state
-	* keyboard controls
-	lea		keyboard_table(pc),a0
-
-	tst.b	(0x4C,a0)		| "up" key
-	beq.b	0f
-	move.b	#1,(up_level_427b,a6)
-0:
-	tst.b	(0x4D,a0)		| "down" key
-	beq.b	0f
-	move.b	#1,(down_level_427d,a6)
-0:
-	move.b	(0x4F,a0),d1		| "<-" key
-	beq.b	0f
-	move.b	#1,(left_level_4281,a6)
-	tst.b	previous_left_press
-	jne		0f
-	move.b	#1,(left_edge_4280,a6)
-0:
-	move.b	d1,previous_left_press
-	move.b	(0x4E,a0),d1		| "->" key
-	beq.b	0f
-	move.b	#1,(right_level_427f,a6)
-	tst.b	previous_right_press
-	jne		0f
-	move.b	#1,(right_edge_427e,a6)
-0:
-	move.b	d1,previous_right_press
-	
-	move.b	(0x63,a0),d1	| "ctrl" key
-	beq.b	0f
-	move.b	#1,(fire_1p_level_4279,a6)
-	
-	tst.b	previous_ctrl_press
-	jne		0f
-	move.b	#1,(fire_1p_edge_4278,a6)		| fire
-0:
-	move.b	d1,previous_ctrl_press
-	
-	move.b	(0x64,a0),d1		| left "alt" key
-	beq.b	0f
-	move.b  #1,(jump_1p_level_4277,a6)
-	tst.b	previous_alt_press
-	jne		0f
-	move.b	#1,(jump_1p_edge_4276,a6)		| jump
-0:
-	move.b	d1,previous_alt_press
-	
-
-	movem.l	(a7)+,a0/d1
-	rts
-
-	
-
-	
 
 level2_interrupt:
 	jbsr		handle_keyboard
@@ -7629,14 +5941,7 @@ level_context_table:
 	.byte	1
 	.byte	2
 	.byte	3
-	.byte	9		| level 9 has nothing to do with level 4
-	.byte	0
-	.byte	0
-	.byte	0
-	.byte	0
-	.byte	0
-	.byte	0
-	.byte	5		| 10 in BCD
+
 	* variable block
 
 follow_up_tunes_table:
