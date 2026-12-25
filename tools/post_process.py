@@ -323,7 +323,7 @@ def handle_special_addresses(input_dict,store_to_video,lines,i):
         line = line.replace("_ADDRESS","_UNCHECKED_ADDRESS")
     elif "[video_address" in line:
         # give me the original instruction
-        line = line.replace("_ADDRESS","_VIDEO_ADDRESS")
+        line = line.replace("_ADDRESS","_UNCHECKED_ADDRESS")
         # if it's a write, insert a "VIDEO_DIRTY" macro after the write
         for j in range(i+1,len(lines)):
             next_line = lines[j]

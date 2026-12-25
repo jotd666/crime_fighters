@@ -71,6 +71,7 @@
 	.endm
 	.macro	GET_BANK_ADDRESS_FUNC
 	jbsr	get_bank_address
+	.endm
 	.endif
 
 

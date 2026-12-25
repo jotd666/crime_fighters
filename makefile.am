@@ -56,8 +56,8 @@ clean:
 	
 shell.o: $(AMIGASRC)/shell.68k
 	$(ASM_000) -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/shell.68k -o shell.o
-$(AMIGASRC)/palette.68k $(AMIGASRC)/graphics.68k: $(ASSETS)/convert_graphics.py
-	cmd /c $(ASSETS)\convert_graphics.py
+#$(AMIGASRC)/palette.68k $(AMIGASRC)/graphics.68k: $(ASSETS)/convert_graphics.py
+#	cmd /c $(ASSETS)\convert_graphics.py
 
 #$(AMIGASRC)/sounds.68k: $(ASSETS)/convert_sounds.py 
 #	cmd /c $(ASSETS)\convert_sounds.py
@@ -76,7 +76,7 @@ $(HWT): $(HWT_OBJS)
 #$(MAIN_OCS): $(OCS_OBJS)
 #	$(GCC_BIN)/m68k-amigaos-ld $(OPT_RELEASE_LINK) -o $(MAIN_OCS) $(OCS_OBJS)
 
-ram.o: ram.68k cpu1_options.inc cpu2_options.inc cpu_shared_options.inc
+ram.o: ram.68k options.inc
 	$(ASM) ram.68k -o ram.o
 
 rom.o: roms/rom.68k
@@ -86,11 +86,11 @@ banks.o: roms/banks.68k
 
 	
 	
-main_020.o: main.68k options.inc cpu1_8000.inc data.inc
+main_020.o: main.68k options.inc  conv_data.inc
 	$(ASM_020) main.68k -o main_020.o
 
 	
-amiga_aga.o: $(AMIGASRC)/amiga.68k $(AMIGASRC)/blitter_macros.inc $(AMIGASRC)/cpu_coroutine.68k cpu1_options.inc cpu2_options.inc cpu_shared_options.inc cpu1_8000.inc cpu1_data.inc cpu2_data.inc $(AMIGASRC)/ReadJoyPad.i $(AMIGASRC)/palette.68k $(AMIGASRC)/graphics.68k $(AMIGASRC)/sound_entries.68k  $(AMIGASRC)/scroll_table_32.68k
+amiga_aga.o: $(AMIGASRC)/amiga.68k $(AMIGASRC)/blitter_macros.inc options.inc conv_data.inc crimefighters.inc $(AMIGASRC)/ReadJoyPad.i $(AMIGASRC)/palette.68k $(AMIGASRC)/graphics.68k $(AMIGASRC)/sound_entries.68k  $(AMIGASRC)/scroll_table_32.68k
 	$(ASM_020) --defsym OPT_CD32_VERSION=0 -I$(AMIGASRC) -I$(AMIGASRC)/mit_includes $(AMIGASRC)/amiga.68k -o amiga_aga.o
 vbr.o: $(AMIGASRC)/vbr.68k
 	$(ASM_020) -Iamiga $(AMIGASRC)/vbr.68k -o vbr.o

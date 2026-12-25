@@ -50,7 +50,7 @@ screw:
 
 	.include "blitter_macros.inc"
 	.include "sounds.inc"
-	.include "data.inc"
+	.include "conv_data.inc"
 	.include "utility_macros.inc"
 	
 AttnFlags = 0x128
@@ -382,33 +382,20 @@ BIT_FIRE_2 = 5
 	.global osd_break		| for debug	
 	.global osd_blitz		| for debug
 	.global osd_set_context
-	.global osd_event_loop_cpu2
-	.global	osd_set_cpu1_bank
-	.global	osd_set_cpu2_bank
-	.global	osd_set_back_color
+	.global	osd_set_bank
 	.global	osd_read_p1_inputs
 	.global	osd_read_p2_inputs
-	.global	osd_latch_sprites
 	.global osd_set_x_scroll_register
 	.global osd_set_y_scroll_register
-	.global	osd_video_byte_dirty_cpu1
-	.global	osd_video_byte_dirty_cpu2
-	.global	osd_video_word_dirty_cpu1
-	.global	osd_video_word_dirty_cpu2
-	.global	osd_set_scroll_0
-	.global	osd_set_scroll_1
-	.global	osd_set_scroll_2
-	.global	osd_set_scroll_3
+	.global	osd_video_byte_dirty
+
 
 
 	.global osd_read_high_scores
 	.global osd_write_high_scores
 
 	.global osd_set_dsw_settings
-	.global osd_play_voice_0
-	.global osd_play_voice_1
-	.global osd_select_voice_0
-	.global osd_select_voice_1
+
 	.global osd_sound_start
 	.global osd_music_stop
 	.global	force_sound_stop
@@ -900,12 +887,11 @@ demo_game:
 	move.w	#(0x10000-ROM_START)/4-1,d0
 	.endif
 	
-	lea		cpu1_rom_base,a0
+	lea		rom_base,a0
 0:
 	move.l	(a0)+,(a1)+
 	dbf		d0,0b
 
-	.endif
 	
 	
 	.ifndef 	RELEASE
@@ -914,7 +900,7 @@ demo_game:
 	move.l	#0x4AFC4EF9,(a0)+
 	move.l	(a7)+,(a0)+
 	
-*	CPU1_GET_MEMORY_START_AND_DP
+*	GET_MEMORY_START_AND_DP
 *	* protect CPU1 & CPU2 ROMs from writing if whdload on
 *	* keep the top of ROM (not used, full of FFs, for each cpu
 *	* target stack during IRQs)
@@ -997,7 +983,7 @@ demo_game:
 
 	
 restore_custom_registers:
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea	_custom,a5
 	jbsr	set_screen_params
 	move.w	#0x8080,(dmacon,a5)
@@ -1320,7 +1306,7 @@ set_initial_scroll_values:
 	rts
 	
 force_all_screen_redraw:
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	* given the current scroll X/Y, draw all tiles on screen
 	jbsr	set_initial_scroll_values
 	
@@ -1369,7 +1355,7 @@ force_all_screen_redraw:
 10:
 	clr.w	x_offset
 	* refresh HUD layer too
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea	(0x3000,a6),a0
 	move.w	#0x7FF,d0
 0:
@@ -1397,7 +1383,7 @@ draw_column_tiles:
 	lsl.w	#6,d0	| multiply by 64
 	move.w	d0,x_offset
 	move.w	(a7)+,d0	
-	CPU1_GET_MEMORY_START_AND_DP
+	GET_MEMORY_START_AND_DP
 
 	lsr.w	#3,D0	| divide by 8 to get real X tile offset
 	* now compute start address to fetch data from
@@ -1577,44 +1563,8 @@ main_loop_hook:
 	.endif
 	rts
 	
-osd_event_loop_cpu2:
-	jbsr	main_loop_hook
-	* trainer
-	tst.b	infinite_bullets_flag
-	jeq		0f
-	move.b	#0x99,(0x56CB,a6)
-	move.b	#0x99,(0x56CD,a6)
-	move.b	#0x1,(0x56CE,a6)  | machine gun
-0:
-	tst.b	infinite_lives_flag
-	jeq		0f
-	move.b	#3,(0x5480,a6)
-	move.b	#3,(0x54A0,a6)
-0:
-*	tst.b	infinite_time_flag
-*	jeq		0f
-*	move.b	#0x99,(0x5612,a6)
-*0:
-	* maybe it would be necessary to protect against
-	* irq from cpu2 or from both cpus
-	movem.l	d0-a6,-(a7)
-	* set cpu #2
-	move.w	currently_running_cpu,-(a7)
-	move.b	#1,currently_running_cpu+1
-	CPU2_GET_MEMORY_START_AND_DP
-	move.l	#0x400,d5		| re-set stack
-	jbsr	process_event_b0bf
-	* back to cpu #1
-	move.w	(a7)+,currently_running_cpu
-	movem.l	(a7)+,d0-a6
-	rts
-	
-osd_set_tilebank_8800:
-	clr.w	tile_bank_offset
-	rts
-osd_set_tilebank_8c00:
-	move.w	#0x800,tile_bank_offset
-	rts
+
+
 	
 osd_set_context:
 	jbra	load_context
@@ -1622,8 +1572,11 @@ osd_set_context:
 	
 * < D0: bank number	
 osd_set_bank:
+	* TODO: check bit 6 to switch between RAM and color palette
+	* on 0-400
 	moveq	#0,d7
 	move.b	d0,d7
+	and.w	#0xF,d7
 	.ifndef	RELEASE
 	cmp.w	#12,d7
 	jcs 	0f
@@ -1664,7 +1617,7 @@ call_irq:
 	* where it's not going to conflict with existing non-irq stack and it will work
 	*
 	* end of ROM areas are filled with 0xFF for both cpus, we only need 256 bytes so that will probably work
-	move.l	cpu1_target_ssp_value,d5	
+	move.l	target_ssp_value,d5	
 	jra	irq_8565
 	
 
@@ -2039,7 +1992,7 @@ startup_level1_interrupt:
 	tst.b	credits_displayed
 	jne		0f
 	st.b	credits_displayed
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	move.b	#7,d0		| color
 	lea		(0x2040+0x20*2,a6),a0
 	lea		gng_credits_text,a1
@@ -2298,7 +2251,7 @@ osd_wait:
 	rts
 lose_all_lives:
 	movem.l	a6/d0-d3,-(a7)
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	* zero time
 	move.b	#0,(0x5611,a6)
 	move.b	#1,(0x5612,a6)
@@ -2310,7 +2263,7 @@ lose_all_lives:
 	rts
 add_to_score:
 	movem.l	a6/d0-d3,-(a7)
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	moveq	#0,d0
 	abcd 	d0,d0		| clear X
 	*move.b	(player_score_0068+2,a6),d0
@@ -2336,11 +2289,11 @@ add_to_score:
 * Z: set if playing
 is_game_playing:
 	movem.l	d0/a6,-(a7)
-	CPU1_GET_MEMORY_START_AND_DP
+	GET_MEMORY_START_AND_DP
 	* if game is in "continue play", consider that game is not playing
 	* check that first
 
-	cmp.b	#6,(dp_state_cpu1_02,a5)
+	cmp.b	#6,(dp_state_02,a5)
 1:
 	movem.l	(a7)+,d0/a6
 	rts
@@ -3691,14 +3644,14 @@ osd_video_word_dirty:
 
 
 update_other_layers:
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea	layer012_row_flags,a0
 	lea	layer012_flags,a1
 	lea	update_bg_tile,a2
 	jra	update_the_layer
 	
 update_hud_layer:
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea	layer3_row_flags,a0
 	lea	layer3_flags,a1
 	lea	update_fg_tile,a2
@@ -4568,7 +4521,7 @@ log_used_hud_tiles:
 	* scan the whole screen, see what was updated
 	* main screen
 
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea		(FG_SCREEN_TILE_ADDRESS+FG_SCREEN_START_OFFSET,a6),a5
 	lea		hud_tile_log_table,a0
 	move	#(1<<HUD_TILE_NB_CLUTS_POW)-1,d4		| clut mask
@@ -4603,7 +4556,7 @@ log_used_bg0_tiles:
 	* scan the whole screen, see what was updated
 	* main screen
 
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	move.l	a6,a5		| starts at 0 on cpu1
 	lea		bg0_tile_log_table,a0
 	jra	log_used_bgx_tiles
@@ -4612,7 +4565,7 @@ log_used_bg1_tiles:
 	* scan the whole screen, see what was updated
 	* main screen
 
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea	(0x1000,a6),a5		| starts at 0x2000 on cpu1
 	lea		bg1_tile_log_table+0x400*BG_TILE_NB_CLUTS,a0
 	jra	log_used_bgx_tiles
@@ -4621,7 +4574,7 @@ log_used_bg2_tiles:
 	* scan the whole screen, see what was updated
 	* main screen
 
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea	(0x2000,a6),a5		| starts at 0x2000 on cpu1
 	lea		bg2_tile_log_table+0x400*BG_TILE_NB_CLUTS,a0
 	jra	log_used_bgx_tiles
@@ -4666,7 +4619,7 @@ log_used_sprites:
 	* scan the whole screen, see what was updated
 	* main screen
 	
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea		(SPRITE_ADDRESS,a6),a5
 	lea	sprite_log_table,a1
 	moveq	#0,d7
@@ -5053,7 +5006,7 @@ redraw_bg_tiles:
 
 toggle_invulnerability:
 	movem.l	d0-a6,-(a7)
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	eor.b	#1,(in_level_4245,a6)
 0:
 	movem.l	(a7)+,d0-a6
@@ -5238,7 +5191,7 @@ read_args_string_end:
 osd_read_high_scores:
 	OSD_ENTER
 	movem.l	d0-d7/a0-a6,-(a7)
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea	(high_score_table_5400,a6),a0
 	move.l	_resload,d0
 	beq.b	0f
@@ -5282,7 +5235,7 @@ osd_write_high_scores:
 	tst.b	cheat_used		| don't save score if cheat on
 	bne.b	2f
 	.endif
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea	(high_score_table_5400,a6),a0
 	
 	move.l	_resload,d0
@@ -5876,7 +5829,7 @@ osd_dump_logs:
 	move.l	#SPRITE_LOG_LENGTH,d0
 	jbsr	resload_SaveFile(a2)
 	
-	CPU1_GET_MEMORY_START_IN_A6
+	GET_MEMORY_START_IN_A6
 	lea		(SPRITE_ADDRESS,a6),a1
 	lea		sprite_mem_name(pc),a0
 	move.l	#SPRITE_BUFFER_SIZE,d0
@@ -5898,7 +5851,7 @@ save_cpu_log:
 	move.l	log_ptr,a0
 	* add RAM & ROM base in the end
 	move.l	a6,(a0)+
-	move.l	#cpu1_rom_base,(a0)+
+	move.l	#rom_base,(a0)+
 	addq	#8,d0
 	lea		cpu_log_name(pc),a0
 	jbsr	resload_SaveFile(a2)
@@ -6415,7 +6368,7 @@ mid_screen_interrupt_count:
 	.align	2
 system_vbr:
 	.long	0
-cpu1_target_ssp_value:
+target_ssp_value:
 	.long	0xFFF0		| at top of ROM where there's no data
 cpu2_target_ssp_value:
 	.long	0xFFF0		| at top of ROM where there's no data
