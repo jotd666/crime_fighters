@@ -1,4 +1,5 @@
-6000: 12 07 16 5A LDA    $165A		; [global]
+lb1_6000:  ; [global]
+6000: 12 07 16 5A LDA    $165A		
 6004: 42 7F 87    LDX    #jump_table_7f87
 6007: 60 04       BRA    $600D
 6009: 12 07 16 5B LDA    $165B

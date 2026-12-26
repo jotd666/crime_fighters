@@ -38,10 +38,14 @@ def game_specific_main(address,lines,i):
     m= re.search("(\s+\.long\s+)l_([01]\w+)",line)
     if m:
         line = f"\t.word\t0x{m.group(2)}\n"   # entry => data for ram pointers
-    if address == 0xdaf5:
-        line = change_instruction("addq.w\t#6,d2",lines,i)
+    if address == 0xdade:
+        line = change_instruction("lea\ttable_fc5d,a2",lines,i)
+    elif address == 0xdaec:
+        line = change_instruction("cmp.w\t(a2),d1",lines,i)
+    elif address == 0xdaf5:
+        line = change_instruction("addq.w\t#6,a2",lines,i)
     elif address == 0xdaf0:
-        line = change_instruction("jsr\t(2,a0)",lines,i)
+        line = change_instruction("jsr\t(2,a2)",lines,i)
     elif address in {0xad9c,0x85be,0x85c5}:
         line = change_instruction("rts",lines,i)
     elif address == 0x974c:
@@ -53,6 +57,35 @@ def game_specific_main(address,lines,i):
 """
     elif address == 0xe1aa:
         lines[i-1],line = line,lines[i-1]
+    elif address in {0xe4ef,0xe4f4,0Xe4f6,0xe4f7,0xe4f8}:
+        line = remove_instruction(lines,i)
+        if address == 0xe4ef:
+            line = """    GET_REG_ADDRESS    0x0e,d3
+\tSUB_W_TO_REG    a0,d1                              | [...]
+    jcc    l_e4fb                                 | [$e4f4: bcc    $e4fb]
+    neg.w    d1                                     | [$e4f6: coma]
+    MAKE_A                                     | [...]
+"""
+    elif address in {0xe521,0xe526,0Xe528,0xe529,0xe52a}:
+        line = remove_instruction(lines,i)
+        if address == 0xe521:
+            line = """    GET_DP_ADDRESS    0xaa
+\tSUB_W_TO_REG    a0,d1                              | [...]
+    jcc    l_e52d                                 | [$e4f4: bcc    $e4fb]
+    neg.w    d1                                     | [$e4f6: coma]
+    MAKE_A                                     | [...]
+"""
+    elif address == 0xdcbd:
+        line = change_instruction("lea\ttable_d877,a2",lines,i)
+    elif address in {0xe98d,0xe994}:
+        lines[i-1] = f"\tPUSH_SR\n{lines[i-1]}\tPOP_SR\n"
+
+    elif "review stray bcc/bcs test" in line:
+        # remove all of those lines now that we handled everything
+        line = remove_error(line)
+    elif "subq/addq + abcd/sbcd/subx/addx mix" in line:
+        # remove all of those lines now that we handled everything
+        line = remove_error(line)
     return line
 
 def game_specific_bank_1(address,lines,i):

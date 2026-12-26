@@ -198,7 +198,7 @@ okay\@:
 	ERROR	"TODO: insert interrupt disable code here"
 	.endm
 	.macro CLR_I_FLAG
-	ERROR	"TODO: insert interrupt enable code here"
+	jbsr	osd_enable_interrupts
 	.endm
 
 	.ifdef	MC68020
@@ -373,6 +373,9 @@ nz\@:
     .macro    JMP_D6_INDEXED    reg,nb_cases
     JXX_D6_INDEXED	jmp,\reg,\nb_cases
     .endm
+    .macro    JSR_D6_INDEXED    reg,nb_cases
+    JXX_D6_INDEXED	jsr,\reg,\nb_cases
+    .endm
 
 
 * registers must be masked out to proper size before use
@@ -478,6 +481,13 @@ nz\@:
 	READ_BE_WORD	a0
 	GET_ADDRESS_FUNC
 	.endm
+	
+	.macro GET_INDIRECT_DP_ADDRESS	offset
+	GET_DP_ADDRESS	\offset
+	READ_BE_WORD	a0
+	GET_ADDRESS_FUNC
+	.endm
+	
 	.macro GET_REG_UNCHECKED_ADDRESS	offset,reg
 	.ifeq	\offset
 	move.l	\reg,a0

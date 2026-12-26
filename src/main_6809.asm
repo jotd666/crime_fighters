@@ -5722,7 +5722,7 @@ BAC6: 12 07 16 28 LDA    $1628
 BACA: 24 0F       ANDA   #$0F
 BACC: 42 F7 E7    LDX    #jump_table_f7e7
 BACF: 9C          ASLA
-BAD0: A8 A8       JMP    [A,X]	; [indirect_jump]		
+BAD0: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=13]	
 BAD2: 12 54 33    LDA    #$33,U
 BAD5: 34 04       CMPA   #$04
 BAD7: 72 03       BCS    $BADC
@@ -8954,7 +8954,7 @@ DCB6: 73 05       BEQ    $DCBD
 DCB8: 80          CLRA
 DCB9: 81          CLRB
 DCBA: 58 34 39    STD    #$39,Y
-DCBD: 42 D8 77    LDX    #$D877
+DCBD: 42 D8 77    LDX    #table_d877
 DCC0: 13 34 33    LDB    #$33,Y
 DCC3: 9D          ASLB
 DCC4: 43 A1       LDX    B,X
@@ -8966,9 +8966,9 @@ DCCE: 13 26       LDB    ,X
 DCD0: 73 0D       BEQ    $DCDF
 DCD2: 12 54 33    LDA    #$33,U
 DCD5: AB 0C 97    LBSR   $E96F
-DCD8: 43 24 01    LDX    #$01,X
+DCD8: 43 24 01    LDX    #$01,X	; [breakpoint]
 DCDB: 73 02       BEQ    $DCDF
-DCDD: A9 26       JSR    ,X
+DCDD: A9 26       JSR    ,X			; [direct_jump] [nb_entries=127]
 DCDF: 12 34 38    LDA    #$38,Y
 DCE2: 34 0E       CMPA   #$0E
 DCE4: 63 7D       BNE    $DD63
@@ -12243,3 +12243,27 @@ jump_table_f773:
 	dc.w	$C6C2 
 	dc.w	$CA5A 
 	dc.w	$FF06 
+	
+table_d877:
+;9D 9D9D
+;15 CFB3 
+;3A 24E0 
+;8F D8AA 
+;D8 D7D8 
+;EC D8AA
+;D8 FED9 
+;01 D913
+;D9 40D9
+;52 D955 
+;D9 58D9 
+;5B D988 
+;D9 91D9 
+;A9 D9AF 
+;D9 B5D9 
+;C1 D9C7
+;D9 D3D9
+;D9 D9E2 
+;01 EA06
+;01 EA06 
+;02 EA6A 
+;02 EAE2 
