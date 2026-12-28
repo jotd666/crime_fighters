@@ -432,12 +432,9 @@ _user:
     cmp.l   #0x05748444c,D0	| WHDL
     bne.b   .standard
 	move.b	d1,_keyexit
-        move.l (a0)+,a2
-	move.l	a2,_resload
-	.ifndef	RELEASE
-	move.l	(a0)+,loadgame_function
-	move.l	(a0)+,savegame_function
-	.endif
+
+	move.l	a0,_resload
+
 
 	lea	(_tag,pc),a0
 	jsr	(resload_Control,a2)
@@ -574,7 +571,7 @@ apply_settings:
 	btst	#2,d0
 	sne		infinite_time_flag
 	btst	#3,d0
-	sne		infinite_bullets_flag
+	*sne		infinite_bullets_flag
 	btst	#4,d0
 	sne		level_select_flag
 	move.b	d0,d1
@@ -623,7 +620,6 @@ apply_settings:
 
 	* pretty basic binary switches
 	lea		lives_table,a0
-	move.b	start_lives+3,five_lives_flag
 
 	move.b	difficulty_level+3,d1
 	bchg	#0,d1
@@ -641,7 +637,7 @@ display_text:
 2:
 	move.b	d1,(a0)
 	move.b	#0xFC,(1,a0)
-	jbsr	osd_video_byte_dirty_cpu1
+	jbsr	osd_video_byte_dirty
 	addq	#2,a0
 	jra		0b
 1:
@@ -1359,7 +1355,7 @@ force_all_screen_redraw:
 	lea	(0x3000,a6),a0
 	move.w	#0x7FF,d0
 0:
-	jbsr	osd_video_word_dirty_cpu1
+	jbsr	osd_video_word_dirty
 	addq	#2,a0
 	dbf		d0,0b
 	
@@ -1513,57 +1509,6 @@ load_file:
 0:
 	illegal
 
-* called at start of mainloop, A6 contains RAM start
-* load/save is only enabled for debug purposes.
-
-main_loop_hook:
-	.ifndef	RELEASE
-	move.b	#0,0x120   | temp debug hook
-	tst.l	_resload
-	jeq		10f
-	tst.b	save_state_requested
-	jeq		5f
-	clr.b	save_state_requested
-	movem.l	d0-d7/a0-a6,-(a7)
-	move.l	savegame_function,a1
-	jbsr	prepare_custom_registers
-	* early 3000 addresses are HUD tiles that are never shown
-	* we can use that memory to save extra data
-	move.w	current_context,d2
-	subq	#1,d2
-	move.w	d2,(0x3000,a6)
-	move.w	tile_bank_offset,(0x3002,a6)
-	jbsr	(a1)
-	jbsr	restore_custom_registers
-	movem.l	(a7)+,d0-d7/a0-a6
-	jra		10f
-5:
-	tst.b	load_state_requested
-	jeq		10f
-	clr.b	load_state_requested
-	movem.l	d0-d7/a0-a6,-(a7)
-	move.l	loadgame_function,a1
-	jbsr	prepare_custom_registers
-	jbsr	(a1)
-	move.w	(0x3000,a6),d2		| get previous context that we loaded
-	addq	#1,d2
-	move.w	(0x3002,a6),tile_bank_offset
-	jbsr	restore_custom_registers
-	swap	d0		| returncode seems broken! if escaped MSW is zero
-	tst.w	d0
-	jeq		9f
-	moveq	#0,d0
-	move.w	d2,d0
-	* now we should load the context
-	jbsr	load_context
-9:
-	movem.l	(a7)+,d0-d7/a0-a6
-	
-10:
-	.endif
-	rts
-	
-
 
 	
 osd_set_context:
@@ -1618,7 +1563,7 @@ call_irq:
 	*
 	* end of ROM areas are filled with 0xFF for both cpus, we only need 256 bytes so that will probably work
 	move.l	target_ssp_value,d5	
-	jra	irq_8565
+	jra	irq_84b5
 	
 
 * just in case some hardware calls nmi
@@ -1764,14 +1709,14 @@ level1_interrupt:
 	addq.b	#1,d0
 	cmp.b	#5,d0
 	bne.b	1f
-	jbsr	call_irqs
+	jbsr	call_irq
 	clr.b	d0
 1:
 	move.b	d0,mid_screen_interrupt_count
 	jra		3f	| no need to update sprites we're in the middle of a frame
 2:
 
-	jbsr	call_irqs
+	jbsr	call_irq
 
 
 	
@@ -2293,7 +2238,7 @@ is_game_playing:
 	* if game is in "continue play", consider that game is not playing
 	* check that first
 
-	cmp.b	#6,(dp_state_02,a5)
+
 1:
 	movem.l	(a7)+,d0/a6
 	rts
@@ -2553,43 +2498,6 @@ really_update_sprites:
 * trashes: only unused registers
 
 mirror_sprite_planes_32x32:
-	movem.l	d0-d2/d4-d6/a0/a3,-(a7)
-	move.l	raw_32x32_sprite_data,a0
-	move.w	#0x20,d4		| 32 pixels high
-	
-	* bitplanes aren't pre-computed: check bitplanes current orientation and swap
-	* if required. This is slow but saves memory
-	.if		OPT_BLIT_CHAIN_MODE==0
-	lea		mirror_table,a1
-	.endif
-	moveq	#NB_PLAYFIELD_PLANES+1-1,d6
-	lea		mirror_32_bit_wide(pc),a3
-0:
-	move.l	(a0)+,d1		| current plane data
-	jeq		1f				| no data: skip
-	move.l	d1,a2
-	cmp.b	(-2,a2),d3		| 2 bytes before: mirror flag
-	jeq		1f
-	* not the proper orientation: change it
-	.ifndef	RELEASE
-	addq	#1,nb_mirror_operations
-	move.w	d0,-(a7)
-	move.w	nb_mirror_operations,d0
-	cmp.w	max_nb_mirror_operations,d0
-	jcs		10f
-	move.w	d0,max_nb_mirror_operations
-10:
-	move.w	(a7)+,d0
-	
-	.endif
-	move.b	d3,(-2,a2)
-	* perform or queue the mirroring
-	WRITE_BLITTER_VIRTUAL_MIRROR	d4,a3,a2
-
-	* next bitplane
-1:
-	dbf		d6,0b
-	movem.l	(a7)+,d0-d2/d4-d6/a0/a3
 	rts
 	
 
@@ -3871,345 +3779,8 @@ load_tile_bitmap:
 * uses x_offset computed from scrolling current params
 
 update_bg0_tile:
-	clr.w	layer_1_active		| clear both layer active flags
-	jbsr	update_bg_init
-	move.w	d0,plane_offset
-
-	lea		(a6,d7.w),a6
-	move.w	tile_bank_offset,d0
-	move.b	(a6)+,d0
-	move.b	(a6),d1
-	move.l	bg0_character_table,d6
-	jeq		100f			| no context loaded: out
-	* layer 0: always present
-	move.l	d6,a0
-	jbsr	load_tile_bitmap
-	tst.l	d0
-	jeq		clear_the_tile		| no bitmap: clear (don't even try to look for layer 1)
-	move.l	d0,a5		| pointer on proper clut of tile for layer 0
-
-
-	* layer 1: often empty
-	add.w	#0xFFF,a6
-	move.w	#0x400,d0	| add 0x400 offset for layer 1 tileset
-	add.w	tile_bank_offset,d0
-	move.w	(a6),d1
-	cmp.w	#0xFF03,d1	| empty tile layer 1: bypass (else layer 2 never reached)
-	jeq		22f
-	move.b	(a6),d0
-	* now layer 1
-	move.l	bg1_character_table,a0
-	jbsr	load_tile_bitmap
-	tst.l	d0
-	jeq		22f
-	st.b	layer_1_active
-	jra		tile_layers_done
-22:
-	* layer 1 is not active: look for layer 2
-	add.w	#0x1000,a6
-	moveq	#0,d0
-	move.w	(a6),d1
-	cmp.w	#0xFF03,d1	| empty tile layer 2
-	jeq		tile_layers_done
-	cmp.w	#0x8C5F,d1	| empty tile layer 2 (intermission below enemies)
-	jeq		tile_layers_done
-	move.b	(a6)+,d0
-
-	move.l	bg2_character_table,a0
-	jbsr	load_tile_bitmap
-	tst.l	d0
-	jeq		copy_tile_layer_0		| no bitmap: skip
-	st.b	layer_2_active
-tile_layers_done:
-	* now, layer 0 tile is loaded in A6
-	* now, layer 1 or 2 tile is loaded in A5
-	
-	* we wait just in case a blitter operation is in progress
-	* it rarely conflicts
-	*lea		_custom,a5
-	*REALLY_WAIT_BLIT
-	
-	* there are 2 cases to make it (relatively) simpler
-	* case 1: 
-	*   layer 0 + layer 1 cookie cut on top, plus layer 1 saved alone
-	*   with mask on the layer that can be blitted above the low priority sprites
-	* case 2: (layer_1_active == 0)
-	*   layer 0 + layer 2 cookie cut on top. Layer 2 is always below the sprites
-	*   so no special extra handling is needed except maybe
-	*   clearing the layer_1_restore_buffer previous data (TODO)
-
-	
-	move.w	plane_offset,d6
-	move.w	#NB_BG_PLANES-1,d4
-	tst.b	layer_1_active
-	jeq		copy_tile_layer_1_inactive
-
-	move.l	d0,a6
-	exg		a5,a6
-
-	* just copy
-	lea		temp_buffer,a3		| output buffer with both layers merged, all planes in a row
-	move.l	(NB_PLAYFIELD_PLANES*4,a5),a2		| mask plane (layer 1 or 2)
-
-	lea		layer_1_restore_buffer,a4
-	add.w	d6,a4
-4:
-	move.l	(a5)+,d1		| next plane for layer 1
-	jne		44f
-	move.l	#empty_row,d1
-44:
-	cmp.l	#empty_row,d1
-	jeq		555f
-
-555:
-	move.l	(a6)+,d0		| next plane for layer 0
-	jne		45f				| if layer 0 
-	move.l	#empty_row,d0	
-45:
-	move.l	d0,a0
-	move.l	d1,a1
-	moveq	#7,d7
-	move.l	a2,d3		| save mask
-	jne		450f
-* tile 1 has no mask: optimize
-46:	
-	move.b	(a0)+,d0	| layer #0
-	clr.b	(a4)		| store layer 1 as is (to write on sprites)
-	clr.b	(BG_HALF_SCREEN_PLANE_SIZE,a4)
-	move.b	d0,(a3)+	| save in temp buffer
-	add.w	#BG_NB_BYTES_PER_ROW,a4
-	dbf		d7,46b
-	jra		41f
-	
-450:
-* with non-empty tile 1
-46:
-	move.b	(a0)+,d0	| layer #0
-	move.b	(a1)+,d1	| layer #1
-	move.b	d1,(a4)		| store layer 1 as is (to write on sprites)
-	move.b	d1,(BG_HALF_SCREEN_PLANE_SIZE,a4)		| store layer 1 as is (to write on sprites)
-	move.b	(a2)+,d2	| layer #1 mask
-	jeq		47f			| zero mask: don't do anything with layer 1
-	not.b	d2
-	and.b	d2,d0		| cut out layer 0 with mask from layer 1
-	or.b	d1,d0		| imprint layer 1
-47:
-	move.b	d0,(a3)+	| save in temp buffer
-	add.w	#BG_NB_BYTES_PER_ROW,a4
-	dbf		d7,46b
-	
-41:
-	move.l	d3,a2		| restore mask pointer
-	add.w	#BG_SCREEN_PLANE_SIZE-8*BG_NB_BYTES_PER_ROW,a4	| plane 1 buffer next plane
-	dbf		d4,4b
-	move.l	(a5)+,d1		| next plane for layer 1/2
-	jne		44f
-	move.l	#empty_row,d1
-44:
-	move.l	d1,a2		| mask again
-	moveq	#7,d2
-45:
-	* don't forget last plane for layer_1_restore_buffer: the mask plane
-	move.b	(a2)+,d0
-	move.b	d0,(a4)
-	move.b	d0,(BG_HALF_SCREEN_PLANE_SIZE,a4)
-	add.w	#BG_NB_BYTES_PER_ROW,a4
-	dbf		d2,45b
-	
-	* now copy the tile at the proper locations. There are 3 locations to copy on
-	* (we processed the layer 1 overlay above)
-copy_the_tile:
-	move.l		playfield_drawn_screen_ptr,a1
-	add.w	d6,a1
-	* double buffering
-	move.l		playfield_displayed_screen_ptr,a4
-	add.w	d6,a4
-	lea		background_restore_buffer,a3
-	add.w	d6,a3
-	move.w	#NB_BG_PLANES-1,d4
-	lea		temp_buffer,a0
-	move.w	#BG_SCREEN_PLANE_SIZE-8*BG_NB_BYTES_PER_ROW,d5
-	move.w	#BG_HALF_SCREEN_PLANE_SIZE,d2
-	move.w	#BG_NB_BYTES_PER_ROW,d6
-50:
-	moveq	#7,d7
-51:
-	move.b	(a0)+,d0
-	move.b	d0,(a1)
-	move.b	d0,(a1,d2.w)
-	add.w	d6,a1	| next row
-	move.b	d0,(a3)
-	move.b	d0,(a3,d2.w)
-	add.w	d6,a3
-	move.b	d0,(a4)
-	move.b	d0,(a4,d2.w)
-	add.w	d6,a4
-	dbf		d7,51b
-	add.w	d5,a1
-	add.w	d5,a3
-	add.w	d5,a4
-	dbf		d4,50b
-100:
 	rts
 
-	* now copy the tile at the proper locations. There are 3 locations to copy on
-	* (we processed the layer 1 overlay above)
-clear_the_tile:
-
-	rts
-
-
-copy_tile_layer_1_inactive:
-	* just copy
-
-	tst.b	layer_2_active
-	jeq		copy_tile_layer_0
-
-	move.l	d0,a6
-	
-	move.w	plane_offset,d6
-	jbsr	clear_layer_1
-	move.l	(NB_PLAYFIELD_PLANES*4,a6),d0
-	jeq		copy_tile_layer_0		| no mask on tile: empty: screw it
-	
-	
-	* now compose tile to temp buffer using layer 0 and 2
-	lea		temp_buffer,a3		| output buffer with both layers merged, all planes in a row
-	move.l	d0,a2		| mask plane (layer 2)
-	move.w	#NB_BG_PLANES-1,d4
-4:
-	move.l	a2,d3		| save mask
-	move.l	(a5)+,d0		| next plane for layer 0
-	jne		45f				| if layer 0 
-	move.l	#empty_row,d0	
-45:
-	move.l	d0,a0
-	move.l	(a6)+,d1		| next plane for layer 2
-	jne		40f
-* tile 2 has no data: speed this up
-	moveq	#BG_TILE_HEIGHT-1,d7
-46:
-	move.b	(a0)+,d0	| layer #0
-	move.b	(a2)+,d2	| layer #2 mask
-	jeq		47f			| zero mask: don't do anything with layer 1
-	not.b	d2
-	and.b	d2,d0		| cut out layer 0 with mask from layer 1
-47:
-	move.b	d0,(a3)+	| save in temp buffer
-	dbf		d7,46b
-	jra		41f
-	
-40:	
-	move.l	d1,a1		| layer 2
-	moveq	#BG_TILE_HEIGHT-1,d7
-* with non-empty tile 2
-46:
-	move.b	(a0)+,d0	| layer #0
-	move.b	(a1)+,d1	| layer #2
-	move.b	(a2)+,d2	| layer #2 mask
-	jeq		47f			| zero mask: don't do anything with layer 1
-	not.b	d2
-	and.b	d2,d0		| cut out layer 0 with mask from layer 1
-	or.b	d1,d0		| imprint layer 1
-47:
-	move.b	d0,(a3)+	| save in temp buffer
-	dbf		d7,46b
-	
-41:
-	move.l	d3,a2		| restore mask pointer
-	dbf		d4,4b
-
-	jra		copy_the_tile
-	
-* the simplest way: only layer 0 is active
-
-copy_tile_layer_0:
-	
-	move.w	plane_offset,d6
-	jbsr	clear_layer_1
-	move.w	#NB_BG_PLANES-1,d4
-
-	move.l		playfield_drawn_screen_ptr,a1
-	add.w	d6,a1
-	* double buffering
-	move.l		playfield_displayed_screen_ptr,a4
-	add.w	d6,a4
-	lea		background_restore_buffer,a3
-	add.w	d6,a3
-	
-	move.w	#BG_SCREEN_PLANE_SIZE-8*BG_NB_BYTES_PER_ROW,d5
-	move.w	#BG_HALF_SCREEN_PLANE_SIZE,d2
-	move.w	#BG_NB_BYTES_PER_ROW,d6
-46:
-	moveq	#BG_TILE_HEIGHT-1,d7
-	move.l	(a5)+,d0		| next plane for layer 0
-	jeq		clear_row		
-	move.l	d0,a0
-51:
-	move.b	(a0)+,d0
-*	clr.b	(a4)		| store layer 1 as is (to write on sprites)
-*	clr.b	(BG_HALF_SCREEN_PLANE_SIZE,a4)
-	move.b	d0,(a1)
-	move.b	d0,(a3)
-	move.b	d0,(a4)
-	* optionally do not copy to second half (horiz levels)
-	move.b	d0,(a1,d2.w)
-	move.b	d0,(a3,d2.w)
-	move.b	d0,(a4,d2.w)
-	* next rows
-	add.w	d6,a3
-	add.w	d6,a1
-	add.w	d6,a4
-	dbf		d7,51b
-	* next bitplane
-	add.w	d5,a1
-	add.w	d5,a3
-	add.w	d5,a4
-	dbf		d4,46b
-	
-100:
-	rts
-	
-clear_layer_1:
-	move.w	#BG_HALF_SCREEN_PLANE_SIZE,d2
-	lea		layer_1_restore_buffer,a4
-	add.w	d6,a4
-	* clear layer 1 completely
-	move.w	#BG_NB_BYTES_PER_ROW,d5
-	move.w	#NB_BG_PLANES,d4
-10:
-	moveq	#BG_TILE_HEIGHT-1,d7
-101:
-	clr.b	(a4)
-	clr.b	(a4,d2.w)
-	add.w	d5,a4
-	dbf		d7,101b
-	add.w	#BG_SCREEN_PLANE_SIZE-8*BG_NB_BYTES_PER_ROW,a4	| plane 1 buffer next plane
-	dbf		d4,10b
-	rts
-	
-clear_row:
-51:
-*	clr.b	(a4)		| store layer 1 as is (to write on sprites)
-*	clr.b	(BG_HALF_SCREEN_PLANE_SIZE,a4)
-	clr.b	(a1)
-	clr.b	(a3)
-	clr.b	(a4)
-	* optionally do not copy to second half (horiz levels)
-	clr.b	(a1,d2.w)
-	clr.b	(a3,d2.w)
-	clr.b	(a4,d2.w)
-	* next rows
-	add.w	d6,a3
-	add.w	d6,a1
-	add.w	d6,a4
-	dbf		d7,51b
-	* next bitplane
-	add.w	d5,a1
-	add.w	d5,a3
-	add.w	d5,a4
-	dbf		d4,46b
-	rts
 
 
 empty_planes:
@@ -5007,7 +4578,7 @@ redraw_bg_tiles:
 toggle_invulnerability:
 	movem.l	d0-a6,-(a7)
 	GET_MEMORY_START_IN_A6
-	eor.b	#1,(in_level_4245,a6)
+	
 0:
 	movem.l	(a7)+,d0-a6
 	rts
@@ -5100,13 +4671,7 @@ handle_keyboard:
 	.endif
 
 	
-	cmp.b	#0x54,d0	| F5 key: play BGM
-	bne.b	0f
-	move.l	d0,-(a7)
-	move.w 	#MAIN_BGM_SND,d0
-	jbsr	osd_sound_start
-	move.l	(a7)+,d0
-0:
+
 	cmp.b	#0x55,d0	| F6 key: debug params
 	bne.b	0f
 	COLOR0_FLASH	0x0FF
@@ -5192,7 +4757,7 @@ osd_read_high_scores:
 	OSD_ENTER
 	movem.l	d0-d7/a0-a6,-(a7)
 	GET_MEMORY_START_IN_A6
-	lea	(high_score_table_5400,a6),a0
+	*lea	(high_score_table_5400,a6),a0
 	move.l	_resload,d0
 	beq.b	0f
 	move.l	d0,a2
@@ -5217,9 +4782,9 @@ osd_read_high_scores:
 	move.b	(a1)+,(a0)+
 	dbf		d0,0b
 1:
-	lea	(high_score_table_5400,a6),a0
+	*lea	(high_score_table_5400,a6),a0
 	* also update copy (for top screen display)
-	lea	(high_score_5450,a6),a1
+	*lea	(high_score_5450,a6),a1
 	move.w	(a0)+,(a1)+
 	move.b	(a0),(a1)
 2:
@@ -5236,7 +4801,7 @@ osd_write_high_scores:
 	bne.b	2f
 	.endif
 	GET_MEMORY_START_IN_A6
-	lea	(high_score_table_5400,a6),a0
+	*lea	(high_score_table_5400,a6),a0
 	
 	move.l	_resload,d0
 	bne.b	1f

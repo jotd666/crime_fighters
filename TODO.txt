@@ -1,3 +1,17 @@
 - bare link
 
-$803a: leax   #$01,x => ## converter fails
+
+The mixer is off by default and there are several ways to control it:
+
+- Not needed at all: link paulaframe.o or paulaframe_os.o. The mixer only exists in the two _mixer objects.
+- Switch it on: pf_mixer(CUSTOM, ring, -1, 4); ring = 1024 bytes of Chip RAM, up to 4 effects at once, 11 kHz. A game can check the CPU at startup and skip this call on slow machines.
+- Switch it off again: pf_mixer(CUSTOM, 0, 0, 0);
+- Per effect: only effects converted with pf_prepare() are mixed. All others play on a voice of their own as before, even while the mixer is on.
+
+It only takes CPU time while a mixed effect is actually playing.
+
+One thing to watch: converted effects need the mixer and stay silent without it. If a game should support both, keep the original PtSfx (sample in Chip RAM) and convert a copy of it.
+
+Good point about Fast RAM, that was missing from the post: yes, converted samples can live in any memory. Only the small ring (1 KB, or 2 KB at 22 kHz) has to be in Chip RAM.
+
+About roondar's technique: the basic idea is similar. The samples are scaled down beforehand, so four bytes can be added with a single add.l. The code was written from scratch though, his source was not used. The playback position comes from the CIA timer, so no audio interrupt is needed. 

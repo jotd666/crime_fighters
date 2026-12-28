@@ -702,6 +702,8 @@ lb1_6000:  ; [global]
 66F1: 68 FA 14    LBRA   $6108
 66F4: 42 7D 86    LDX    #$7D86
 66F7: 68 FA 0E    LBRA   $6108
+
+lb1_66fa:   ; [global]
 66FA: 0C 70       PUSHS  U,Y,X
 66FC: 92 C4 1C    TST    <$1C
 66FF: 42 05 62    LDX    #$0562

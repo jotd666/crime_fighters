@@ -1,3 +1,4 @@
+lb7_6000:   ; [global]
 6000: 11 01       LDB    #$01
 6002: 3B 07 05 2F STB    $052F
 6006: 34 12       CMPA   #$12
@@ -50,6 +51,7 @@
 607B: 10 03       LDA    #$03
 607D: 3A 24 FC    STA    #$-04,X
 6080: 8F          RTS
+lb7_6081:		; [global]
 6081: 42 7F 14    LDX    #jump_table_7f14
 6084: 12 34 33    LDA    #$33,Y
 6087: 9C          ASLA
@@ -148,6 +150,8 @@
 616E: 40 FF A6    LDD    #$FFA6
 6171: 58 34 10    STD    #$10,Y
 6174: 8F          RTS
+
+lb7_6175:   ; [global]
 6175: 42 7F 26    LDX    #jump_table_7f26
 6178: 9C          ASLA
 6179: A8 A8       JMP    [A,X]        ; [indirect_jump] [nb_entries=0]

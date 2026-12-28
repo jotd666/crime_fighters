@@ -114,7 +114,7 @@ ReadJoyPad.o: $(AMIGASRC)/ReadJoyPad.68k amiga/ReadJoyPad.i
 graphics.o: $(AMIGASRC)/graphics.68k
 	$(ASM) $(AMIGASRC)/graphics.68k -o graphics.o
 
-$(WHDLOADER_AGA_DEV) : $(AMIGASRC)/$(PROGNAME)HD.s $(AMIGASRC)/savegame.s
+$(WHDLOADER_AGA_DEV) : $(AMIGASRC)/$(PROGNAME)HD.s 
 	wdate.py> datetime
 	$(WHDASM) -DDEV_MODE -o $(WHDLOADER_AGA_DEV) $(AMIGASRC)/$(PROGNAME)HD.s
 

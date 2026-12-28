@@ -77,6 +77,17 @@ def game_specific_main(address,lines,i):
 """
     elif address == 0xdcbd:
         line = change_instruction("lea\ttable_d877,a2",lines,i)
+
+    elif address == 0xbef1:
+        line = change_instruction("lea\ttable_f723,a2",lines,i,False)
+    elif address == 0xbef4:
+        line = change_instruction("add.w\td6,d6",lines,i) + "\tmove.l\t(a2,d6.w),a2\n"
+
+
+    elif address == 0xBF3C:
+        line = change_instruction("lea\ttable_f773,a2",lines,i,False)
+    elif address == 0xbef4:
+        line = change_instruction("add.w\td6,d6",lines,i) + "\tmove.l\t(a2,d6.w),a2\n"
     elif address in {0xe98d,0xe994}:
         lines[i-1] = f"\tPUSH_SR\n{lines[i-1]}\tPOP_SR\n"
 
