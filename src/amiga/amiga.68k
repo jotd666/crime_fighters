@@ -1,5 +1,5 @@
 *
-*	Amiga-specific portions of Rolling Thunder
+*	Amiga-specific portions of Crime Fighters
 *
 * (c) JOTD 2026
 *
@@ -955,8 +955,8 @@ demo_game:
 	pea		level1_interrupt(pc)
 	move.l	(a7)+,(0x64,a1)
 
-	moveq	#0,d0			| load intermission context
-	jbsr	load_context
+	*moveq	#0,d0			| load intermission context
+	*jbsr	load_context
 
 	* enable interrupts on the host side
 	* (still off on the target side)

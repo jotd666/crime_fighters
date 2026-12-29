@@ -1,4 +1,6 @@
-- bare link
+- make the game reach a PC where "ROM OK" should display, then pass the control to Claude for tiles & sprites
+- automatically add bank check after each "global" symbol
+  in code banks
 
 
 The mixer is off by default and there are several ways to control it:

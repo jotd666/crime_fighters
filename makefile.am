@@ -1,6 +1,6 @@
 PROGNAME = CrimeFighters
 DATADIR = ../data/
-MAIN_AGA = $(DATADIR)$(PROGNAME)_aga
+MAIN_AGA = $(DATADIR)$(PROGNAME)
 AMIGA_SHELL = $(DATADIR)$(PROGNAME)
 
 ifdef RELEASE_BUILD
@@ -46,9 +46,6 @@ CD32_OBJS = amiga_cd32.o sounds.o main_code_6000_020.o $(MEM_OBJS) graphics.o vb
 all:  $(MAIN_AGA) $(WHDLOADER_AGA) $(WHDLOADER_AGA_DEV) $(WHDLOADER_AGA_CHIP) $(AMIGASRC)/graphics.68k $(AMIGASRC)/sounds.68k
 
 
-
-$(AMIGA_SHELL): shell.o
-	$(GCC_BIN)/m68k-amigaos-ld $(OPT_RELEASE_LINK) -o $(AMIGA_SHELL) shell.o
 
 # don't clean shell program, update_floppy will need it
 clean:
