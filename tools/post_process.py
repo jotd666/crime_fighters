@@ -55,11 +55,23 @@ def game_specific_main(address,lines,i):
         line = remove_instruction(lines,i)
     elif address == 0x816D:
         line = change_instruction("jra\tl_8180",lines,i)  # skip palette RAM checksum
+    elif address == 0x8202:
+        line = change_instruction("move.l\t(a7)+,d1",lines,i)+"\tMAKE_A\n"
+    elif address == 0x81e2:
+        line = "MAKE_D\n"+change_instruction("move.l\td1,-(a7)",lines,i)
     elif address == 0x809a:
         line = change_instruction("jra\tl_80bf",lines,i)  # skip palette RAM checksum
     elif address == 0x800b:
         line = change_instruction("lsl.w\t#8,d0",lines,i)+"\tlea\t(a6,d0.w),a5  | set dp\n"
         lines[i+1] = ""
+    elif address == 0xa4d2:
+        line = change_instruction("move.w\td2,d1",lines,i)
+    elif address == 0xa4d4:
+        line = change_instruction("MAKE_A",lines,i)
+    elif address == 0xafea:
+        line = "\tMAKE_D\n"+change_instruction("move.w\td1,d2",lines,i)
+    elif address == 0xafec:
+        line = remove_instruction(lines,i)
     elif address == 0x974c:
         # patch manual stack push because sizes are different
         line = """\tsubq.w\t#3,d5
@@ -430,7 +442,9 @@ def doit(bank):
     "k052109_mapping_at_reset_7c00":"",
 "sprite_shadow_mode_5801":"",
 "row_col_scroll_mode_3c80":"",
-"sprite_irq_control_5800":""
+"sprite_irq_control_5800":"",
+"dsw2_3f83":"read_dsw2",
+"dsw3_3f84":"read_dsw3",
 
     }
     sco = sc_dict[bank]

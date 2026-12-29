@@ -291,7 +291,7 @@ l_8180:
 81C7: 4C 00 9F    CMPX   #$009F
 81CA: 72 F7       BCS    $81C3
 81CC: 38 80       SETLN  #$80
-81CE: 44 EF 26    LDY    #$EF26
+81CE: 44 EF 26    LDY    #$EF26		; sum of checksums is loaded here
 81D1: 10 80       LDA    #$80
 81D3: 3A C4 BA    STA    <current_bank_ba
 81D6: 42 80 00    LDX    #$8000
@@ -304,7 +304,7 @@ l_8180:
 81EA: 39 C4 BA    SETLN  <current_bank_ba
 81ED: 8B C4 BA    INC    <current_bank_ba
 81F0: AB 00 E8    LBSR   bank_checksum_82db
-81F3: 0A D7       LEAU   D,U
+81F3: 0A D7       LEAU   D,U		; add checksum to total
 81F5: 12 07 3F 88 LDA    watchdog_3f88
 81F9: 12 C4 BA    LDA    <current_bank_ba
 81FC: 34 8C       CMPA   #$8C
@@ -313,7 +313,9 @@ l_8180:
 8202: 0E 06       PULLS  D
 8204: AE          NOP
 8205: AE          NOP
-8206: 4B 36       CMPD   ,Y
+; rom: fb8f
+; banks: 7481,E046,C739,41C8,6EF3,1D31,FA13,DC19,C1BD,0BEE,C626,EAB6
+8206: 4B 36       CMPD   ,Y		; total is $3A2E
 8208: 73 08       BEQ    $8212
 820A: 12 C4 00    LDA    <$00
 820D: 30 01       ORA    #$01
@@ -366,7 +368,7 @@ l_8180:
 8286: 12 07 3F 88 LDA    watchdog_3f88
 828A: 80          CLRA
 828B: 81          CLRB
-828C: 3A C4 DD    STA    <$DD
+828C: 3A C4 DD    STA    <$DD		; [breakpoint]
 828F: 3A 07 58 00 STA    sprite_irq_control_5800
 8293: 3A C4 BC    STA    <$BC
 8296: 3A 07 58 01 STA    sprite_shadow_mode_5801
@@ -625,7 +627,7 @@ irq_84b5:  		; [global]
 84EB: 71 F2       BLS    $84DF
 84ED: 12 C4 C0    LDA    <$C0
 84F0: 73 03       BEQ    $84F5
-84F2: 68 28 89    LBRA   $AD7E
+84F2: 68 28 89    LBRA   load_palette_ad7e
 84F5: 12 07 05 24 LDA    $0524
 84F9: 73 03       BEQ    $84FE
 84FB: AB 2A 99    LBSR   $AF97
@@ -4425,6 +4427,8 @@ AD78: 80          CLRA
 AD79: 81          CLRB
 AD7A: 58 C4 CD    STD    <$CD
 AD7D: 8F          RTS
+
+load_palette_ad7e:
 AD7E: 10 A4       LDA    #$A4
 AD80: 3A C4 BA    STA    <current_bank_ba
 AD83: 39 C4 BA    SETLN  <current_bank_ba
@@ -4444,41 +4448,41 @@ ADA4: A0          ROLA
 ADA5: 9D          ASLB
 ADA6: A0          ROLA
 ADA7: 09 B7       LEAY   D,Y
-ADA9: 43 31       LDX    ,Y++
+ADA9: 43 31       LDX    ,Y++		; [bank_address]
 ADAB: 4C 38 40    CMPX   #$3840
 ADAE: 73 50       BEQ    $AE00
-ADB0: 47 31       LDU    ,Y++
-ADB2: 41 21       LDD    ,X++
+ADB0: 47 31       LDU    ,Y++		; [bank_address]
+ADB2: 41 21       LDD    ,X++		; [bank_address]
 ADB4: 58 51       STD    ,U++
-ADB6: 41 21       LDD    ,X++
+ADB6: 41 21       LDD    ,X++		; [bank_address]
 ADB8: 58 51       STD    ,U++
-ADBA: 41 21       LDD    ,X++
+ADBA: 41 21       LDD    ,X++		; [bank_address]
 ADBC: 58 51       STD    ,U++
-ADBE: 41 21       LDD    ,X++
+ADBE: 41 21       LDD    ,X++		; [bank_address]
 ADC0: 58 51       STD    ,U++
-ADC2: 41 21       LDD    ,X++
+ADC2: 41 21       LDD    ,X++		; [bank_address]
 ADC4: 58 51       STD    ,U++
-ADC6: 41 21       LDD    ,X++
+ADC6: 41 21       LDD    ,X++		; [bank_address]
 ADC8: 58 51       STD    ,U++
-ADCA: 41 21       LDD    ,X++
+ADCA: 41 21       LDD    ,X++		; [bank_address]
 ADCC: 58 51       STD    ,U++
-ADCE: 41 21       LDD    ,X++
+ADCE: 41 21       LDD    ,X++		; [bank_address]
 ADD0: 58 51       STD    ,U++
-ADD2: 41 21       LDD    ,X++
+ADD2: 41 21       LDD    ,X++		; [bank_address]
 ADD4: 58 51       STD    ,U++
-ADD6: 41 21       LDD    ,X++
+ADD6: 41 21       LDD    ,X++		; [bank_address]
 ADD8: 58 51       STD    ,U++
-ADDA: 41 21       LDD    ,X++
+ADDA: 41 21       LDD    ,X++		; [bank_address]
 ADDC: 58 51       STD    ,U++
-ADDE: 41 21       LDD    ,X++
+ADDE: 41 21       LDD    ,X++		; [bank_address]
 ADE0: 58 51       STD    ,U++
-ADE2: 41 21       LDD    ,X++
+ADE2: 41 21       LDD    ,X++		; [bank_address]
 ADE4: 58 51       STD    ,U++
-ADE6: 41 21       LDD    ,X++
+ADE6: 41 21       LDD    ,X++		; [bank_address]
 ADE8: 58 51       STD    ,U++
-ADEA: 41 21       LDD    ,X++
+ADEA: 41 21       LDD    ,X++		; [bank_address]
 ADEC: 58 51       STD    ,U++
-ADEE: 41 21       LDD    ,X++
+ADEE: 41 21       LDD    ,X++		; [bank_address]
 ADF0: 58 51       STD    ,U++
 ADF2: 41 C4 CD    LDD    <$CD
 ADF5: 54 00 01    ADDD   #$0001

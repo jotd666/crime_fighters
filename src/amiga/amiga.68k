@@ -385,6 +385,8 @@ BIT_FIRE_2 = 5
 	.global	osd_set_bank
 	.global	osd_read_p1_inputs
 	.global	osd_read_p2_inputs
+	.global	osd_read_dsw2
+	.global	osd_read_dsw3
 	.global osd_set_x_scroll_register
 	.global osd_set_y_scroll_register
 	.global	osd_video_byte_dirty
@@ -2115,6 +2117,12 @@ different_color:
 0:
 	rts
 	
+osd_read_dsw2:
+	move.b	#0x5D,d0
+	rts
+osd_read_dsw3:
+	move.b	#0x9F,d0
+	rts
 	
 osd_blitz:
 	blitz
