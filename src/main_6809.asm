@@ -34,6 +34,49 @@
 ; banks which contain code are 1,3,7,9,10. Valid banks range from [0-12[
 ; higher banks show a slice of ROM.
 
+; Tile RAM
+; 
+; There are three 64x32 maps of 8x8 tiles. Each tile has an attribute byte, 
+; plus a code byte $2000 higher:
+; 
+; Layer               Attributes  Codes
+; Fixed (text)	    $2000-$27FF	 $4000-$47FF
+; A (background)	$2800-$2FFF	 $4800-$4FFF
+; B (in front of A)	$3000-$37FF	 $5000-$57FF
+; 
+; That's why the code often does STB ,X with STA #$-2000,X.
+; 
+; Tile number: code + (attribute bits 0-4 << 8). Add $2000 for levels 6 and up, 
+; because $A4C5 switches the ROM banks.
+; Attribute bit 5: X flip.
+; Attribute bits 6-7: palette, from 0-3 (fixed), 4-7 (A) or 8-11 (B).
+; Visible part of the fixed layer: columns 12-51, rows 2-29.
+; Sprite RAM: $5C00-$5FFF
+; 
+; It holds 128 sprites of 8 bytes:
+; 
+; Byte	Content
+; 0	bit 7 = visible, bits 0-6 = priority ($7F in front)
+; 1	bits 5-7 = size, bits 0-4 = code high
+; 2	code low
+; 3	bits 0-3 = palette (16 + n), bits 4-6 = priority against the layers, bit 7 = shadow
+; 4-5	Y zoom (bits 2-7), Y flip (bit 1), 9-bit Y
+; 6-7	X zoom (bits 2-7), X flip (bit 1), 9-bit X
+; Sizes 0-7 are 16x16, 32x16, 16x32, 32x32, 64x32, 32x64, 64x64 and 128x128.
+; Y counts upwards: screen Y = 256 - Y.
+; 
+; The game builds the object sprites at $957D, starting at $5D08, with at most 64 hardware sprites.
+; The entries before that are written separately, by the code using $5C18, $5C38 and $5CD8.
+
+; palette values:
+; Address	Used by
+; $0000-$007F	fixed layer (4 palettes of 16)
+; $0080-$00FF	layer A
+; $0100-$017F	layer B
+; $0180-$01FF	unused by the tile layers
+; $0200-$03FF	sprites (16 palettes)
+
+
 
 watchdog_3f88 = $3f88
 current_bank_ba = $ba
@@ -45,10 +88,15 @@ player_1_port_3f81 = $3f81
 player_2_port_3f82 = $3f82
 dsw2_3f83 = $3f83
 dsw3_3f84 = $3f84
+k052109_mapping_at_reset_7c00 = $7c00
+flip_control_3e80 = $3E80
+sprite_shadow_mode_5801 = $5801
+row_col_scroll_mode_3c80 = $3C80
+sprite_irq_control_5800 = $5800
 
 boot_8000:  ; [global]
 8000: 10 12       LDA    #$12
-8002: 3A 07 7C 00 STA    $7C00
+8002: 3A 07 7C 00 STA    k052109_mapping_at_reset_7c00	; configure chip memory
 8006: 48 1F FF    LDS    #$1FFF		; set stack
 8009: 10 04       LDA    #$04
 800B: 0C 02       PUSHS  A
@@ -61,10 +109,10 @@ boot_8000:  ; [global]
 801B: 63 FD       BNE    $801A
 801D: 42 F0 00    LDX    #$F000
 8020: 10 00       LDA    #$00
-8022: 3A 07 3E 80 STA    $3E80
-8026: 3A 07 58 00 STA    $5800
-802A: 3A 07 58 01 STA    $5801
-802E: 3A 07 3C 80 STA    $3C80
+8022: 3A 07 3E 80 STA    flip_control_3e80
+8026: 3A 07 58 00 STA    sprite_irq_control_5800
+802A: 3A 07 58 01 STA    sprite_shadow_mode_5801
+802E: 3A 07 3C 80 STA    row_col_scroll_mode_3c80
 8032: AE          NOP
 8033: AE          NOP
 8034: AE          NOP
@@ -78,18 +126,19 @@ boot_8000:  ; [global]
 803F: 12 07 3F 88 LDA    watchdog_3f88
 8043: 80          CLRA
 8044: 81          CLRB
+; clear RAM
 8045: 42 00 00    LDX    #$0000
-8048: 58 21       STD    ,X++
+8048: 58 21       STD    ,X++		; [unchecked_address]
 804A: 4C 3B FF    CMPX   #$3BFF
 804D: 72 F9       BCS    $8048
 804F: 12 07 3F 88 LDA    watchdog_3f88
 8053: 80          CLRA
 8054: 81          CLRB
 8055: 42 40 00    LDX    #$4000
-8058: 58 21       STD    ,X++
+8058: 58 21       STD    ,X++			; [unchecked_address]
 805A: 4C 5F FF    CMPX   #$5FFF
 805D: 72 F9       BCS    $8058
-805F: 38 A0       SETLN  #$A0		; bit 5 switches memory/color
+805F: 38 A0       SETLN  #$A0		; bit 5 switches memory/color , here enable palette
 8061: 43 07 3F 88 LDX    watchdog_3f88
 8065: 42 00 00    LDX    #$0000
 8068: 58 21       STD    ,X++
@@ -99,12 +148,14 @@ boot_8000:  ; [global]
 8071: 82 C4 01    CLR    <$01
 8074: 38 80       SETLN  #$80
 8076: 12 07 3F 88 LDA    watchdog_3f88
+; memory check
 807A: 40 00 00    LDD    #$0000
 807D: 42 00 00    LDX    #$0000
 8080: 58 26       STD    ,X
 8082: 4B 21       CMPD   ,X++
 8084: 73 0A       BEQ    $8090
-8086: 12 C4 01    LDA    <$01
+; memory fault
+8086: 12 C4 01    LDA    <$01		; [breakpoint]
 8089: 30 01       ORA    #$01
 808B: 3A C4 01    STA    <$01
 808E: 60 0A       BRA    $809A
@@ -146,7 +197,7 @@ boot_8000:  ; [global]
 80E5: 80          CLRA
 80E6: 81          CLRB
 80E7: 42 20 00    LDX    #$2000
-80EA: 58 26       STD    ,X
+80EA: 58 26       STD    ,X		; [unchecked_address]
 80EC: 4B 21       CMPD   ,X++
 80EE: 73 0A       BEQ    $80FA
 80F0: 12 C4 01    LDA    <$01
@@ -161,7 +212,7 @@ boot_8000:  ; [global]
 8108: 80          CLRA
 8109: 81          CLRB
 810A: 42 40 00    LDX    #$4000
-810D: 58 26       STD    ,X
+810D: 58 26       STD    ,X		; [unchecked_address]
 810F: 4B 21       CMPD   ,X++
 8111: 73 0A       BEQ    $811D
 8113: 12 C4 01    LDA    <$01
@@ -209,33 +260,34 @@ boot_8000:  ; [global]
 8179: 58 21       STD    ,X++
 817B: 4C 03 FF    CMPX   #$03FF
 817E: 72 F9       BCS    $8179
+l_8180:
 8180: 38 80       SETLN  #$80
 8182: 12 07 3F 88 LDA    watchdog_3f88
 8186: 40 00 00    LDD    #$0000
 8189: 42 00 00    LDX    #$0000
-818C: 58 21       STD    ,X++
-818E: 58 21       STD    ,X++
+818C: 58 21       STD    ,X++	; [unchecked_address]
+818E: 58 21       STD    ,X++	; [unchecked_address]
 8190: 4C 3B FC    CMPX   #$3BFC
 8193: 72 F7       BCS    $818C
 8195: 12 07 3F 88 LDA    watchdog_3f88
 8199: 40 00 00    LDD    #$0000
 819C: 42 40 00    LDX    #$4000
-819F: 58 21       STD    ,X++
-81A1: 58 21       STD    ,X++
+819F: 58 21       STD    ,X++	; [unchecked_address]
+81A1: 58 21       STD    ,X++	; [unchecked_address]
 81A3: 4C 5F FF    CMPX   #$5FFF
 81A6: 72 F7       BCS    $819F
 81A8: 12 07 3F 88 LDA    watchdog_3f88
 81AC: 42 40 00    LDX    #$4000
 81AF: 40 10 10    LDD    #$1010
-81B2: 58 21       STD    ,X++
-81B4: 58 21       STD    ,X++
+81B2: 58 21       STD    ,X++	; [unchecked_address]
+81B4: 58 21       STD    ,X++	; [unchecked_address]
 81B6: 4C 57 FF    CMPX   #$57FF
 81B9: 71 F7       BLS    $81B2
 81BB: 38 A0       SETLN  #$A0
 81BD: 42 00 80    LDX    #$0080
 81C0: 46 EF 2A    LDU    #$EF2A
-81C3: 41 51       LDD    ,U++
-81C5: 58 21       STD    ,X++
+81C3: 41 51       LDD    ,U++	; [unchecked_address]
+81C5: 58 21       STD    ,X++	; [unchecked_address]
 81C7: 4C 00 9F    CMPX   #$009F
 81CA: 72 F7       BCS    $81C3
 81CC: 38 80       SETLN  #$80
@@ -245,18 +297,18 @@ boot_8000:  ; [global]
 81D6: 42 80 00    LDX    #$8000
 81D9: 40 00 00    LDD    #$0000
 81DC: 58 C4 AD    STD    <$AD
-81DF: AB 01 02    LBSR   $82E4
+81DF: AB 01 02    LBSR   rom_checksum_82e4
 81E2: 0C 06       PUSHS  D
 81E4: 0E 40       PULLS  U
 81E6: 12 07 3F 88 LDA    watchdog_3f88
 81EA: 39 C4 BA    SETLN  <current_bank_ba
 81ED: 8B C4 BA    INC    <current_bank_ba
-81F0: AB 00 E8    LBSR   $82DB
+81F0: AB 00 E8    LBSR   bank_checksum_82db
 81F3: 0A D7       LEAU   D,U
 81F5: 12 07 3F 88 LDA    watchdog_3f88
 81F9: 12 C4 BA    LDA    <current_bank_ba
 81FC: 34 8C       CMPA   #$8C
-81FE: 63 E6       BNE    $81E6
+81FE: 63 E6       BNE    $81E6		; loop on 12 active banks
 8200: 0C 40       PUSHS  U
 8202: 0E 06       PULLS  D
 8204: AE          NOP
@@ -266,57 +318,58 @@ boot_8000:  ; [global]
 820A: 12 C4 00    LDA    <$00
 820D: 30 01       ORA    #$01
 820F: 3A C4 00    STA    <$00
+; end of memory check, display diagnostics
 8212: 46 EF CC    LDU    #$EFCC
-8215: AB 02 34    LBSR   $844C
+8215: AB 02 34    LBSR   write_text_844c
 8218: 12 C4 01    LDA    <$01
 821B: 63 08       BNE    $8225
 821D: 46 EF E5    LDU    #$EFE5
-8220: AB 02 29    LBSR   $844C
+8220: AB 02 29    LBSR   write_text_844c
 8223: 60 4E       BRA    $8273
 8225: 12 C4 01    LDA    <$01
 8228: 28 01       BITA   #$01
 822A: 73 03       BEQ    $822F
 822C: 46 EF F9    LDU    #$EFF9
-822F: AB 02 1A    LBSR   $844C
+822F: AB 02 1A    LBSR   write_text_844c
 8232: 12 C4 01    LDA    <$01
 8235: 28 02       BITA   #$02
 8237: 73 03       BEQ    $823C
 8239: 46 F0 0D    LDU    #$F00D
-823C: AB 02 0D    LBSR   $844C
+823C: AB 02 0D    LBSR   write_text_844c
 823F: 12 C4 01    LDA    <$01
 8242: 28 04       BITA   #$04
 8244: 73 03       BEQ    $8249
 8246: 46 F0 21    LDU    #$F021
-8249: AB 02 00    LBSR   $844C
+8249: AB 02 00    LBSR   write_text_844c
 824C: 12 C4 01    LDA    <$01
 824F: 28 08       BITA   #$08
 8251: 73 03       BEQ    $8256
 8253: 46 F0 35    LDU    #$F035
-8256: AB 01 F3    LBSR   $844C
+8256: AB 01 F3    LBSR   write_text_844c
 8259: 12 C4 01    LDA    <$01
 825C: 28 10       BITA   #$10
 825E: 73 03       BEQ    $8263
 8260: 46 F0 49    LDU    #$F049
-8263: AB 01 E6    LBSR   $844C
+8263: AB 01 E6    LBSR   write_text_844c
 8266: 12 C4 01    LDA    <$01
 8269: 28 20       BITA   #$20
 826B: 73 03       BEQ    $8270
 826D: 46 F0 5D    LDU    #$F05D
-8270: AB 01 D9    LBSR   $844C
+8270: AB 01 D9    LBSR   write_text_844c
 8273: 12 C4 00    LDA    <$00
 8276: 63 08       BNE    $8280
 8278: 46 F0 85    LDU    #$F085
-827B: AB 01 CE    LBSR   $844C
+827B: AB 01 CE    LBSR   write_text_844c
 827E: 60 06       BRA    $8286
 8280: 46 F0 99    LDU    #$F099
-8283: AB 01 C6    LBSR   $844C
+8283: AB 01 C6    LBSR   write_text_844c
 8286: 12 07 3F 88 LDA    watchdog_3f88
 828A: 80          CLRA
 828B: 81          CLRB
 828C: 3A C4 DD    STA    <$DD
-828F: 3A 07 58 00 STA    $5800
+828F: 3A 07 58 00 STA    sprite_irq_control_5800
 8293: 3A C4 BC    STA    <$BC
-8296: 3A 07 58 01 STA    $5801
+8296: 3A 07 58 01 STA    sprite_shadow_mode_5801
 829A: 3A C4 BD    STA    <$BD
 829D: 3A C4 BB    STA    <$BB
 82A0: 40 10 32    LDD    #$1032
@@ -340,12 +393,16 @@ boot_8000:  ; [global]
 82D2: 40 00 00    LDD    #$0000
 82D5: 58 C4 00    STD    <$00
 82D8: 68 00 4B    LBRA   $8326
+
+; returns 16 bit sum in D
+bank_checksum_82db:
 82DB: 42 60 00    LDX    #$6000
 82DE: 40 80 00    LDD    #$8000
-82E1: 58 C4 AD    STD    <$AD
+82E1: 58 C4 AD    STD    <$AD		; end address
+rom_checksum_82e4:
 82E4: 80          CLRA
 82E5: 81          CLRB
-82E6: 17 20       ADDB   ,X+
+82E6: 17 20       ADDB   ,X+		; [bank_address]
 82E8: 62 01       BCC    $82EB
 82EA: 89          INCA
 82EB: 4D C4 AD    CMPX   <$AD
@@ -454,14 +511,14 @@ boot_8000:  ; [global]
 83D4: 28 01       BITA   #$01
 83D6: 63 0D       BNE    $83E5
 83D8: 11 01       LDB    #$01
-83DA: 3B 07 3E 80 STB    $3E80
+83DA: 3B 07 3E 80 STB    flip_control_3e80
 83DE: 12 C4 BC    LDA    <$BC
 83E1: 30 08       ORA    #$08
 83E3: 60 09       BRA    $83EE
-83E5: 3B 07 3E 80 STB    $3E80
+83E5: 3B 07 3E 80 STB    flip_control_3e80
 83E9: 12 C4 BC    LDA    <$BC
 83EC: 24 F7       ANDA   #$F7
-83EE: 3A 07 58 00 STA    $5800
+83EE: 3A 07 58 00 STA    sprite_irq_control_5800
 83F2: 3A C4 BC    STA    <$BC
 83F5: 12 07 3F 84 LDA    dsw3_3f84
 83F9: 28 04       BITA   #$04
@@ -472,13 +529,13 @@ boot_8000:  ; [global]
 8406: 12 C4 BC    LDA    <$BC
 8409: 30 01       ORA    #$01
 840B: 3A C4 BC    STA    <$BC
-840E: 3A 07 58 00 STA    $5800
-8412: 12 07 3E 80 LDA    $3E80
+840E: 3A 07 58 00 STA    sprite_irq_control_5800
+8412: 12 07 3E 80 LDA    flip_control_3e80
 8416: 30 02       ORA    #$02
-8418: 3A 07 3E 80 STA    $3E80
+8418: 3A 07 3E 80 STA    flip_control_3e80
 841C: 3C EF       ANDCC  #$EF
 841E: 10 00       LDA    #$00
-8420: 3A 07 3C 80 STA    $3C80
+8420: 3A 07 3C 80 STA    row_col_scroll_mode_3c80
 8424: 40 70 70    LDD    #$7070
 8427: 58 07 05 A2 STD    $05A2
 842B: 58 07 05 A4 STD    $05A4
@@ -493,6 +550,7 @@ boot_8000:  ; [global]
 8443: 42 60 00    LDX    #$6000
 8446: AB 29 22    LBSR   $AD6B
 8449: 68 FE CA    LBRA   $8316
+write_text_844c:
 844C: 81          CLRB
 844D: 43 51       LDX    ,U++
 844F: 12 50       LDA    ,U+
@@ -501,8 +559,8 @@ boot_8000:  ; [global]
 8455: 34 3F       CMPA   #$3F
 8457: 73 0D       BEQ    $8466
 8459: 1C 30       SUBA   #$30
-845B: 3A 26       STA    ,X
-845D: 3B 25 E0 00 STB    #$-2000,X
+845B: 3A 26       STA    ,X			; [unchecked_address]
+845D: 3B 25 E0 00 STB    #$-2000,X  ; [video_address]
 8461: 08 24 01    LEAX   #$01,X
 8464: 60 E9       BRA    $844F
 8466: 8F          RTS
@@ -550,10 +608,10 @@ irq_84b5:  		; [global]
 84B9: 12 C4 BC    LDA    <$BC
 84BC: 24 FE       ANDA   #$FE
 84BE: 3A C4 BC    STA    <$BC
-84C1: 3A 07 58 00 STA    $5800
+84C1: 3A 07 58 00 STA    sprite_irq_control_5800
 84C5: 30 01       ORA    #$01
 84C7: 3A C4 BC    STA    <$BC
-84CA: 3A 07 58 00 STA    $5800
+84CA: 3A 07 58 00 STA    sprite_irq_control_5800
 84CE: 12 C4 DD    LDA    <$DD
 84D1: 6B 00 EB    LBNE   $85BF
 84D4: 8B C4 DD    INC    <$DD
@@ -613,16 +671,16 @@ irq_84b5:  		; [global]
 856A: AE          NOP
 856B: AE          NOP
 856C: AE          NOP
-856D: 12 07 58 00 LDA    $5800
+856D: 12 07 58 00 LDA    sprite_irq_control_5800
 8571: 24 01       ANDA   #$01
 8573: 63 F4       BNE    $8569
 8575: 12 C4 BC    LDA    <$BC
 8578: 30 10       ORA    #$10
-857A: 3A 07 58 00 STA    $5800
+857A: 3A 07 58 00 STA    sprite_irq_control_5800
 857E: 3A C4 BC    STA    <$BC
 8581: 12 C4 BC    LDA    <$BC
 8584: 24 EF       ANDA   #$EF
-8586: 3A 07 58 00 STA    $5800
+8586: 3A 07 58 00 STA    sprite_irq_control_5800
 858A: 3A C4 BC    STA    <$BC
 858D: AB 00 54    LBSR   $85E4
 8590: 12 07 05 1A LDA    $051A
@@ -639,7 +697,7 @@ irq_84b5:  		; [global]
 85AD: 62 F6       BCC    $85A5
 85AF: 12 C4 BC    LDA    <$BC
 85B2: 24 EF       ANDA   #$EF
-85B4: 3A 07 58 00 STA    $5800
+85B4: 3A 07 58 00 STA    sprite_irq_control_5800
 85B8: 3A C4 BC    STA    <$BC
 85BB: 82 C4 DD    CLR    <$DD
 85BE: 9F          RTI
@@ -3635,7 +3693,7 @@ A4D4: 0E 06       PULLS  D
 A4D6: 3A 07 3D 80 STA    $3D80
 A4DA: 3B 07 3F 00 STB    $3F00
 A4DE: AB FF 90    LBSR   $A471
-A4E1: 82 07 3C 80 CLR    $3C80
+A4E1: 82 07 3C 80 CLR    row_col_scroll_mode_3c80
 A4E5: AB E3 C0    LBSR   $88A8
 A4E8: AB FF 6E    LBSR   $A459
 A4EB: 46 16 80    LDU    #$1680
@@ -3755,7 +3813,7 @@ A64C: 8E C4 B4    DEC    <$B4
 A64F: 63 F7       BNE    $A648
 A651: 8F          RTS
 A652: 10 02       LDA    #$02
-A654: 3A 07 3C 80 STA    $3C80
+A654: 3A 07 3C 80 STA    row_col_scroll_mode_3c80
 A658: 68 E2 4D    LBRA   $88A8
 A65B: 42 F6 11    LDX    #$F611
 A65E: 12 C4 D4    LDA    <$D4

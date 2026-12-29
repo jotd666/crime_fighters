@@ -1517,8 +1517,8 @@ osd_set_context:
 	
 * < D0: bank number	
 osd_set_bank:
-	* TODO: check bit 6 to switch between RAM and color palette
-	* on 0-400
+	btst	#5,d0
+	sne		palette_ram_selected
 	moveq	#0,d7
 	move.b	d0,d7
 	and.w	#0xF,d7
@@ -1543,9 +1543,6 @@ compute_bank_base:
 	rts
 	
 call_irq:
-	GET_MEMORY_START_AND_DP
-
-
 	tst.b	cpu_interrupts
 	jne		0f
 	rts
@@ -1554,6 +1551,7 @@ call_irq:
 	jbsr	cpu_init
 	* set base for RAM
 	GET_MEMORY_START_AND_DP
+
 	* should we set a saved copy of S or use the one that existed
 	* when the game was interrupted? depends if the game was interrupted
 	* in the original game code or in an osd function
@@ -1602,11 +1600,11 @@ level3_interrupt:
 	
 	.ifne	OPT_ENABLE_LOGGING
 	* log fg_tiles/bg_tiles
-	jbsr	log_used_hud_tiles
-	jbsr	log_used_bg0_tiles
-	jbsr	log_used_bg1_tiles
-	jbsr	log_used_bg2_tiles
-	jbsr	log_used_sprites
+*	jbsr	log_used_hud_tiles
+*	jbsr	log_used_bg0_tiles
+*	jbsr	log_used_bg1_tiles
+*	jbsr	log_used_bg2_tiles
+*	jbsr	log_used_sprites
 	lea		_custom,a5
 	.endif
 	

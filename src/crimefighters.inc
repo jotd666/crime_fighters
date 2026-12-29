@@ -35,7 +35,10 @@
 	.endm
 
 	.macro	SETLINE	arg
-	| KONAMI-1 only: bank switch
+	| KONAMI-1 only: bank switch, arg is always d6 here
+	exg	d0,\arg
+	jbsr	osd_set_bank
+	exg	\arg,d0
 	.endm
 
 	.macro	VIDEO_BYTE_DIRTY
@@ -579,12 +582,23 @@ multiply_ab:
 	rts
 	.ifne	OPT_CHECK_MEMORY_RANGES
 get_address:
-	cmp.w	#0x4000,a0
-	jcs		1f		| below 0x4000
-	cmp.w	#0x6000,a0
-	jcc		1f		| above 0x6000
+	cmp.w	#0x400,a0
+	jcc		1f
+	* check if palette bit is set
+	tst.b	palette_ram_selected
+	jeq		0f
+	* if bit is set, we cannot continue, it would read/write
+	* in normal pages 0-3 of RAM
 	jbsr	osd_get_last_known_pc
-	BREAKPOINT	"accessing unmapped 0x4000-0x5FFF, PC in D6"
+	BREAKPOINT	"accessing 0-0x400 with palette bit set"
+	rts
+1:
+	cmp.w	#0x2000,a0
+	jcs		1f		| below 0x2000: non-video RAM
+	cmp.w	#0x5800,a0
+	jcc		1f		| above 0x5C00
+	jbsr	osd_get_last_known_pc
+	BREAKPOINT	"accessing video address 0x2000-0x57FF, PC in D6"
 	jra		0f
 1:
 	cmp.w	#0x6000,a0
@@ -605,7 +619,7 @@ get_bank_address:
 	jcs		1f			| lower than 0x8000: OK
 0:
 	jbsr	osd_get_last_known_pc
-	BREAKPOINT	"CPU1: get_bank_address out of 0x6000-0x7FFF range, PC in D6"	
+	BREAKPOINT	"get_bank_address out of 0x6000-0x7FFF range, PC in D6"	
 1:
 	GET_UNCHECKED_BANK_ADDRESS_FUNC
 	rts

@@ -35,6 +35,9 @@ class SourceChanger:
 
 def game_specific_main(address,lines,i):
     line = lines[i]
+    if line.startswith("rom_checksum_82e4:"):
+        return ""  # remove label, we duplicate the routine
+
     m= re.search("(\s+\.long\s+)l_([01]\w+)",line)
     if m:
         line = f"\t.word\t0x{m.group(2)}\n"   # entry => data for ram pointers
@@ -48,6 +51,15 @@ def game_specific_main(address,lines,i):
         line = change_instruction("jsr\t(2,a2)",lines,i)
     elif address in {0xad9c,0x85be,0x85c5}:
         line = change_instruction("rts",lines,i)
+    elif address in {0x8068,0x806a,0x806d}:
+        line = remove_instruction(lines,i)
+    elif address == 0x816D:
+        line = change_instruction("jra\tl_8180",lines,i)  # skip palette RAM checksum
+    elif address == 0x809a:
+        line = change_instruction("jra\tl_80bf",lines,i)  # skip palette RAM checksum
+    elif address == 0x800b:
+        line = change_instruction("lsl.w\t#8,d0",lines,i)+"\tlea\t(a6,d0.w),a5  | set dp\n"
+        lines[i+1] = ""
     elif address == 0x974c:
         # patch manual stack push because sizes are different
         line = """\tsubq.w\t#3,d5
@@ -55,6 +67,24 @@ def game_specific_main(address,lines,i):
 \tmove.b\td1,(a0)+
 \tmove.w\td2,(a0)  | okay for 68020
 """
+    elif address == 0x82f0:
+        line += """
+rom_checksum_82e4:
+    moveq    #0,d0                                | [$82e4: clra]
+    moveq    #0,d1                                | [$82e5: clrb]
+0:
+    GET_REG_ADDRESS    0,d2                       | [$82e6: addb   ,x+] [bank_address]
+    addq.w    #1,d2                               | [...]
+    add.b    (a0),d1                              | [...]
+    jcc    1f                                 | [$82e8: bcc    $82eb]
+    addq.b    #1,d0                               | [$82ea: inca]
+1:
+    GET_DP_ADDRESS    0xad                        | [$82eb: cmpx   <$ad]
+    CMP_W_TO_REG    a0,d2                              | [...]
+    jne    0b                                 | [$82ee: bne    $82e6]
+    rts
+"""
+
     elif address == 0xe1aa:
         lines[i-1],line = line,lines[i-1]
     elif address in {0xe4ef,0xe4f4,0Xe4f6,0xe4f7,0xe4f8}:
@@ -160,7 +190,7 @@ sc_dict[10]["function"] = game_specific_bank_10
 
 # main
 scs = sc_dict[-1]["source_changer"]
-scs.remove_error_in_next_line = {0x9d7c,0xe1ac,0xe32f,0xe32a}
+scs.remove_error_in_next_line = {0x9d7c,0xe1ac,0xe32f,0xe32a,0x800d}
 scs.single_line_to_cc_protect({0xe32d})
 # bank #9
 scs = sc_dict[9]["source_changer"]
@@ -395,6 +425,13 @@ def doit(bank):
     global_symbols = []
     # game_specific: replace or remove I/O addresses
     input_dict = {
+    "watchdog_3f88":"",
+    "flip_control_3e80":"",
+    "k052109_mapping_at_reset_7c00":"",
+"sprite_shadow_mode_5801":"",
+"row_col_scroll_mode_3c80":"",
+"sprite_irq_control_5800":""
+
     }
     sco = sc_dict[bank]
     sc = sco["source_changer"]
