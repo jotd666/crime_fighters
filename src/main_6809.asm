@@ -620,8 +620,8 @@ irq_84b5:  		; [global]
 84D7: 60 14       BRA    $84ED
 84D9: 42 40 0F    LDX    #$400F
 84DC: 40 05 00    LDD    #$0500
-84DF: 3A 26       STA    ,X
-84E1: 3B 25 E0 00 STB    #$-2000,X
+84DF: 3A 26       STA    ,X			; [unchecked_address]
+84E1: 3B 25 E0 00 STB    #$-2000,X	; [video_address]
 84E5: 08 24 40    LEAX   #$40,X
 84E8: 4C 47 CF    CMPX   #$47CF
 84EB: 71 F2       BLS    $84DF
@@ -4440,7 +4440,8 @@ AD90: 12 C4 C0    LDA    <$C0
 AD93: 7B D7 5F    LBEQ   $84F5
 AD96: AB D9 BE    LBSR   $8757
 AD99: 82 C4 DD    CLR    <$DD
-AD9C: 9F          RTI
+AD9C: 9F          RTI			; return from irq
+
 AD9D: 45 C4 CF    LDY    <$CF
 ADA0: 41 C4 CD    LDD    <$CD
 ADA3: 9D          ASLB
@@ -4451,7 +4452,7 @@ ADA7: 09 B7       LEAY   D,Y
 ADA9: 43 31       LDX    ,Y++		; [bank_address]
 ADAB: 4C 38 40    CMPX   #$3840
 ADAE: 73 50       BEQ    $AE00
-ADB0: 47 31       LDU    ,Y++		; [bank_address]
+ADB0: 47 31       LDU    ,Y++		; [bank_address] offset of palette entry
 ADB2: 41 21       LDD    ,X++		; [bank_address]
 ADB4: 58 51       STD    ,U++
 ADB6: 41 21       LDD    ,X++		; [bank_address]
