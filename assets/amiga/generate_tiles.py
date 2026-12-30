@@ -7,14 +7,9 @@ from shared import *
 import bitplanelib
 import gen_cluts
 
-ref_black = (0,90,0)
 
-# theoritically: could generate 64 tilemaps
-# hud=True makes it a special case
-# 1) upper half tiles are discarded
-# 2) 256 cluts => 64 cluts one out of 4
 
-def doit(nb_colors,offset,nb_cluts,kind,ref_clut_index,black_coords=None,dump_it=False):
+def doit(nb_colors,offset,nb_cluts,kind,ref_clut_index,black_color=None,dump_it=False):
     cluts = gen_cluts.doit(nb_colors,offset)
 
     tilegen = dump_dir / "tilegen" / kind
@@ -28,7 +23,9 @@ def doit(nb_colors,offset,nb_cluts,kind,ref_clut_index,black_coords=None,dump_it
         tilegen.mkdir(exist_ok=True,parents=True)
 
     source = Image.open(pal4_file)
-    black_coords = get_black_coords(source)
+    black_coords = None
+    if black_color:
+        black_coords = get_black_coords(source,black_color)
     src = source.load()
 
     # this reference clut has all 4 colors different. We can use that to generate
@@ -43,7 +40,6 @@ def doit(nb_colors,offset,nb_cluts,kind,ref_clut_index,black_coords=None,dump_it
             rep_dict[magenta] = magenta
 
             dest_file = tilegen / f"pal_{i:02x}.png"
-            the_black = ref_black if i==ref_clut_index else (0,0,0)
 
             if i==ref_clut_index and not black_coords:
                 dest.paste(source)
@@ -70,7 +66,7 @@ def doit(nb_colors,offset,nb_cluts,kind,ref_clut_index,black_coords=None,dump_it
         rval.append(dest)
     return rval
 
-def get_black_coords(black_file):
+def get_black_coords(black_file,ref_black):
     blk = Image.open(black_file) if isinstance(black_file,(str,pathlib.Path)) else black_file
     blkp = blk.load()
     # extract a map of pixels that are black on real palettes. on that clut, it's not black which allows to differentiate
@@ -85,14 +81,12 @@ def get_black_coords(black_file):
     return black_coords
 
 
-def doit_fg_tiles(dump_it=False):
-    return doit(4,0,256,"fg",ref_clut_index=0x0,dump_it=dump_it)
-def doit_bg_tiles(dump_it=False):
-    return doit(4,1024,256,"bg",ref_clut_index=0xB,dump_it=dump_it)
+
+def doit_tiles(dump_it=False):
+    return doit(nb_colors=16,offset=0,nb_cluts=32,kind="tiles",ref_clut_index=0xB,dump_it=dump_it)
 def doit_sprites(dump_it=False):
-    return doit(nb_colors=16,offset=0,nb_cluts=32,kind="sprites",ref_clut_index=9,dump_it=dump_it)
+    return doit(nb_colors=16,offset=0,nb_cluts=32,kind="sprites",ref_clut_index=9,black_color=(0,90,0),dump_it=dump_it)
 
 if __name__ == "__main__":
-##    doit_fg_tiles(True)
-##    doit_bg_tiles(True)
+    doit_tiles(True)
     doit_sprites(True)
