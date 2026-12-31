@@ -8,11 +8,11 @@ def add(contents,code,clut,nb_cluts):
 def rem(contents,code,clut,nb_cluts):
     contents[code*nb_cluts+clut] = 0
 
-def merge(used_name,nb_items,nb_cluts,context,overwrite=False,filter_out=None):
+def merge(used_name,nb_items,nb_cluts,context_id,context,overwrite=False,filter_out=None):
     merged_path_file = used_graphics_dir
 
 
-    used_dump = data_dir / f'{pathlib.Path(used_name).name}_{context}'
+    used_dump = data_dir / f'{pathlib.Path(used_name).name}_{context_id}'
     print(used_dump.absolute())
     if used_dump.exists():
         with used_dump.open("rb") as f:
@@ -20,9 +20,9 @@ def merge(used_name,nb_items,nb_cluts,context,overwrite=False,filter_out=None):
     else:
         new_contents = bytearray(nb_cluts*nb_items)
 
-    old_used = merged_path_file / used_name
-    if old_used.exists() and not overwrite:
-        with open(old_used,"rb") as f:
+    out = merged_path_file / context / used_name
+    if out.exists() and not overwrite:
+        with out.open("rb") as f:
             old_contents = bytearray(f.read())
     else:
         old_contents = bytearray(nb_cluts*nb_items)
@@ -46,7 +46,7 @@ def merge(used_name,nb_items,nb_cluts,context,overwrite=False,filter_out=None):
                 print(f"{used_name}: {status}: code={code:02x}, clut={clut:02x}")
         rc = 1
 
-        out = merged_path_file / used_name
+
         out.parent.mkdir(exist_ok=True)
         with out.open("wb") as f:
             f.write(contents)
@@ -54,12 +54,13 @@ def merge(used_name,nb_items,nb_cluts,context,overwrite=False,filter_out=None):
 
 
 
-ovw = False
+ovw = True
 
 rc = 0
-context = 0
+context_id = 0
+context = "boot"
 
-rc |= merge("tile_a_used_tiles",BG_NB_TILES,BG_NB_CLUTS,context,overwrite=ovw)
+rc |= merge("tile_a_used_tiles",BG_NB_TILES,BG_NB_CLUTS,context_id,context,overwrite=ovw)
 ##rc |= merge("fg_used_tiles",BG_NB_TILES,BG_NB_CLUTS,overwrite=ovw)
 ##rc |= merge("used_sprites",SPRITE_NB_TILES,SPRITE_NB_CLUTS,overwrite=ovw)
 

@@ -956,8 +956,8 @@ demo_game:
 	pea		level1_interrupt(pc)
 	move.l	(a7)+,(0x64,a1)
 
-	*moveq	#0,d0			| load intermission context
-	*jbsr	load_context
+	moveq	#0,d0			| load boot context
+	jbsr	load_context
 
 	* enable interrupts on the host side
 	* (still off on the target side)
@@ -1097,6 +1097,8 @@ load_context:
 	add.w	d0,d0	
 	add.w	d0,d0
 	add.w	d0,d0
+	tst.l	(a0,d0.w)
+	jeq		0f
 	move.l	(a0,d0.w),a3
 	move.l	(4,a0,d0.w),a0
 	* load bitmap data
@@ -1120,15 +1122,10 @@ load_context:
 	* tricky: we have to relocate the tables (easy)
 	* but also connect both files together
 	jbsr	relocate_sprites_file
-
+0:
 	jbsr	relocate_tiles_file
 
-	* optimize: should we mirror Y tiles? only in some contexts
-*	move.w	current_context,d0
-*	lea		mirror_y_tile_table,a0
-*	tst.b	(a0,d0.w)
-*	sne		must_mirror_y_tiles
-	
+
 
 	* at start redraw everything
 	move.w	#START_X,game_scroll_x
@@ -1164,27 +1161,13 @@ relocate_tiles_file:
 	move.l	a0,a2
 	move.l	(a0)+,a1		| bg0 character table base
 	add.l	a2,a1		| make it absolute
-	move.l	a1,bg0_character_table
-	move.l	(a0)+,a1		| bg1 character table base
-	add.l	a2,a1		| make it absolute
-	move.l	a1,bg1_character_table
-	move.l	(a0)+,a1		| bg1 character table base
-	add.l	a2,a1		| make it absolute
-	move.l	a1,bg2_character_table
+	move.l	a1,tile_a_character_table
 	
 	move.l	a0,bg_tile_palette
 	
 	move.w	#BG_TILE_COUNT-1,d7
 	move.w	#NB_BG_PLANES-1,d4
-	move.l	bg0_character_table,A0
-	jbsr	reloc_tiles
-	move.w	#BG_TILE_COUNT-1,d7
-	move.w	#NB_BG_PLANES,d4			| this layer has a mask
-	move.l	bg1_character_table,A0
-	jbsr	reloc_tiles
-	move.w	#BG_TILE_COUNT/4-1,d7
-	move.w	#NB_BG_PLANES,d4			| this layer has a mask
-	move.l	bg2_character_table,A0
+	move.l	tile_a_character_table,A0
 	jbsr	reloc_tiles
 	rts
 	
@@ -1204,11 +1187,7 @@ reloc_tiles:
 	move.l	(a1)+,d2
 	jeq		5f
 	add.l	d0,d2
-	cmp.l   #0x50000000,d2
-	jcs		555f
-	move.l	bg2_character_table,A5
-	BREAKPOINT	"fjgjgjj"
-555:
+
 	move.l	d2,(-4,a1)
 	move.l	d2,a2
 	* relocate pointers on bitplanes
@@ -5437,38 +5416,17 @@ level_context_table:
 	.byte	3
 	.byte	4
 	.byte	5
-	.byte	1
-	.byte	2
-	.byte	3
+	.byte	6
+	.byte	7
+	.byte	8
 
 	* variable block
 
-follow_up_tunes_table:
-	.byte	0
-	.byte	0
-	.byte	0
-	.byte	1   | lev 3
-	.byte	1   | lev 4
-	.byte	0
-	.byte	0
-	.byte	0
-	.byte	1   | lev 8
-	.byte	1   | lev 9
-	.byte	0
-	.byte	0
-	.byte	0
-	.byte	0
-	.byte	0
-	.byte	0
-	.byte	0   | lev 10 (BCD)
 
 	
-tile_intermission:
-	.asciz	"intermission_tiles"
-sprite_intermission_header:
-	.asciz	"intermission_sprites_header"
-sprite_intermission_bitmap:
-	.asciz	"intermission_sprites_bitmap"
+tile_boot:
+	.asciz	"boot_tiles"
+
 tile_level_1:
 	.asciz	"level1_tiles"
 sprite_level_1_header:
@@ -5548,7 +5506,7 @@ tunes_table:
 	
 	
 tile_context_name_table:
-	.long	tile_intermission
+	.long	tile_boot
 	.long	tile_level_1
 	.long	tile_level_2
 	.long	tile_level_3
@@ -5567,8 +5525,8 @@ tile_context_name_table:
 	.long	tile_level_5
 
 sprite_context_name_table:
-	.long	sprite_intermission_header
-	.long	sprite_intermission_bitmap
+	.long	0
+	.long	0
 
 	.long	sprite_level_1_header
 	.long	sprite_level_1_bitmap
@@ -5666,7 +5624,7 @@ restore_bias:
 bob_current_positions:
 	.fill	NB_TARGET_SPRITES*PREVIOUS_SPRITE_SIZE,1,-1
 
-bg0_character_table:
+tile_a_character_table:
 	.long	0
 bg1_character_table:
 	.long	0

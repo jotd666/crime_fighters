@@ -1,5 +1,6 @@
 - check low address 0-0x400: if palette ram is set, yell, use special GET_PALETTE_ADDRESS
-  or tag & patch with osd_set_palette_entry or smth
+  or tag & patch with osd_set_palette_entry or smth: good trigger for saving the palette is: <$06 = 4, <$C0 = 0, once per level.
+  
 - in the end: AD9C install context change hook, try to detect levels &
   contexts
 - make the game reach a PC where "ROM OK" should display, then pass the control to Claude for tiles & sprites
