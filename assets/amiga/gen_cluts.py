@@ -2,8 +2,8 @@ from shared import *
 
 tilegen = dump_dir / "tilegen"
 
-def doit(nb_colors,color_offset=0):
-    cluts_file = sheets_path / "cluts.txt"
+def doit(path, nb_colors,color_offset=0):
+    cluts_file = path / "cluts.txt"
 
     cluts = []
     current = []

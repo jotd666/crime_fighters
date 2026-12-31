@@ -1,7 +1,7 @@
 # we're trying to work cleanly this time: instead of generating pics and storing them, we generate them
 # and return the list, it takes 1 or 2 seconds
 
-import glob,shutil,os,re,pathlib
+import glob,shutil,os,re,pathlib,json
 from PIL import Image
 from shared import *
 import bitplanelib
@@ -9,11 +9,21 @@ import gen_cluts
 
 
 
-def doit(nb_colors,offset,nb_cluts,kind,ref_clut_index,black_color=None,dump_it=False):
-    cluts = gen_cluts.doit(nb_colors,offset)
+def doit(context,nb_colors,offset,nb_cluts,kind,dump_it=False):
+    ctxdir = sheets_path / context
+    info = ctxdir / "info.json"
+    with info.open() as f:
+        info = json.load(f)[kind]
 
-    tilegen = dump_dir / "tilegen" / kind
-    pal4_file = sheets_path / f"{kind}_color_{ref_clut_index:02x}.png"  # reference sheet with all colors represented
+    cluts = gen_cluts.doit(ctxdir,nb_colors,offset)
+    black_color=info.get("black_color")
+    if black_color:
+        black_color = tuple(black_color)
+
+    ref_clut_index = info["ref_clut_index"]
+
+    tilegen = dump_dir / "tilegen" / kind / context
+    pal4_file = sheets_path / context / f"{kind}.png"  # reference sheet with all colors represented
 
 
 
@@ -82,11 +92,13 @@ def get_black_coords(black_file,ref_black):
 
 
 
-def doit_tiles(dump_it=False):
-    return doit(nb_colors=16,offset=0,nb_cluts=32,kind="tiles",ref_clut_index=0xB,dump_it=dump_it)
-def doit_sprites(dump_it=False):
-    return doit(nb_colors=16,offset=0,nb_cluts=32,kind="sprites",ref_clut_index=9,black_color=(0,90,0),dump_it=dump_it)
+def doit_tiles(context,dump_it=False):
+    return doit(context=context,nb_colors=16,offset=0,nb_cluts=32,kind="tiles",dump_it=dump_it)
+def doit_sprites(context,dump_it=False):
+    return doit(context=context,nb_colors=16,offset=0,nb_cluts=32,kind="sprites",dump_it=dump_it)
 
 if __name__ == "__main__":
-    doit_tiles(True)
-    doit_sprites(True)
+    doit_tiles("boot",True)
+    doit_tiles("level_1",True)
+    doit_sprites("level_1",True)
+    #doit_sprites(True)

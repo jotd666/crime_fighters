@@ -1,0 +1,9 @@
+{"tiles":
+	{"ref_clut_index":11
+	},
+ "sprites":
+ {
+	 "ref_clut_index":9,
+	 "black_color":[0,90,0]
+ }
+}
