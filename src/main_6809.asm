@@ -368,7 +368,7 @@ l_8180:
 8286: 12 07 3F 88 LDA    watchdog_3f88
 828A: 80          CLRA
 828B: 81          CLRB
-828C: 3A C4 DD    STA    <$DD		; [breakpoint]
+828C: 3A C4 DD    STA    <$DD
 828F: 3A 07 58 00 STA    sprite_irq_control_5800
 8293: 3A C4 BC    STA    <$BC
 8296: 3A 07 58 01 STA    sprite_shadow_mode_5801
@@ -669,6 +669,7 @@ irq_84b5:  		; [global]
 8560: 41 C4 10    LDD    <$10
 8563: 54 00 01    ADDD   #$0001
 8566: 58 C4 10    STD    <$10
+; wait for sprite dma to finish
 8569: AE          NOP
 856A: AE          NOP
 856B: AE          NOP

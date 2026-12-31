@@ -29,6 +29,7 @@ class SourceChanger:
         self.line_to_push_cc_protect = set()
         self.line_to_pull_cc_protect = set()
         self.line_to_pull_cc_prev_protect = set()
+        self.remove_instruction = set()
     def single_line_to_cc_protect(self,arg):
        self.line_to_push_cc_protect.update(arg)
        self.line_to_pull_cc_protect.update(arg)
@@ -51,8 +52,6 @@ def game_specific_main(address,lines,i):
         line = change_instruction("jsr\t(2,a2)",lines,i)
     elif address in {0xad9c,0x85be,0x85c5}:
         line = change_instruction("rts",lines,i)
-    elif address in {0x8068,0x806a,0x806d}:
-        line = remove_instruction(lines,i)
     elif address == 0x816D:
         line = change_instruction("jra\tl_8180",lines,i)  # skip palette RAM checksum
     elif address == 0x8202:
@@ -70,8 +69,7 @@ def game_specific_main(address,lines,i):
         line = change_instruction("MAKE_A",lines,i)
     elif address == 0xafea:
         line = "\tMAKE_D\n"+change_instruction("move.w\td1,d2",lines,i)
-    elif address == 0xafec:
-        line = remove_instruction(lines,i)
+
     elif address == 0x974c:
         # patch manual stack push because sizes are different
         line = """\tsubq.w\t#3,d5
@@ -203,6 +201,7 @@ sc_dict[10]["function"] = game_specific_bank_10
 # main
 scs = sc_dict[-1]["source_changer"]
 scs.remove_error_in_next_line = {0x9d7c,0xe1ac,0xe32f,0xe32a,0x800d}
+scs.remove_instruction = {0x8068,0x806a,0x806d,0x8571,0x8573,0xafec}
 scs.single_line_to_cc_protect({0xe32d})
 # bank #9
 scs = sc_dict[9]["source_changer"]
@@ -484,7 +483,8 @@ def doit(bank):
         if "[breakpoint]" in line:
             address = get_line_address(line)
             line = f'\tBREAKPOINT  "{address:04x}"\n'+line
-
+        if address in sc.remove_instruction:
+            line = remove_instruction(lines,i)
         if address in sc.remove_error_in_prev_line:
             lines[i-1] = remove_error(lines[i-1].strip()+f" ({address:04x})")
         if address in sc.remove_error_in_next_line:

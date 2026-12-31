@@ -3,7 +3,7 @@ import os,sys,bitplanelib,subprocess,json,pathlib
 
 this_dir = pathlib.Path(__file__).absolute().parent
 
-data_dir = this_dir / ".." / ".."
+data_dir = this_dir / ".." / ".." / "data"
 
 dump_it = True
 src_dir = this_dir / ".." / ".." / "src" / "amiga"
@@ -34,11 +34,11 @@ plane_orientations = [("standard",lambda x:x),
 FG_NB_TILES = 0x200
 FG_NB_CLUTS = 0x100
 
-BG_NB_TILES = 0x200
-BG_NB_CLUTS = 0x100
+BG_NB_TILES = 0x4000
+BG_NB_CLUTS = 0x20
 
-SPRITE_NB_CLUTS = 0x40
-SPRITE_NB_TILES = 0x200
+SPRITE_NB_CLUTS = 0x20
+SPRITE_NB_TILES = 0x2000
 
 
 def palette_pad(palette,pad_nb):

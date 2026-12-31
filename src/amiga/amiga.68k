@@ -116,21 +116,20 @@ OPT_SPRITE_MIRRORING = 0
 MIRROR_BUFFER_SIZE = 0x15000
 	.endif
 	
-SCORE_FILE_SIZE = 0x23
+SCORE_FILE_SIZE = 0x23  | wrong
 
-LOG_BUFFER_SIZE = 0x100000
+LOG_BUFFER_SIZE = 0x10000
 
 HUD_TILE_NB_CLUTS_POW = 6
 HUD_TILE_NB_CLUTS = 1<<HUD_TILE_NB_CLUTS_POW
 HUD_TILE_COUNT = 0x400  | seems that first tiles aren't reachable?
 
-BG_TILE_NB_CLUTS_POW = 8
+BG_TILE_NB_CLUTS_POW = 5
 BG_TILE_NB_CLUTS = 1<<BG_TILE_NB_CLUTS_POW
-BG_TILE_COUNT = 0x1000
+BG_TILE_COUNT = 0x4000
 
-SPRITE_COUNT = 0x400
-
-SPRITE_NB_CLUTS_POW = 7
+SPRITE_COUNT = 0x2000
+SPRITE_NB_CLUTS_POW = 5
 SPRITE_NB_CLUTS = 1<<SPRITE_NB_CLUTS_POW
 
 HW_SPRITE_BUFFER_SIZE = (2*8*256+16*2)
@@ -1055,21 +1054,17 @@ load_context:
 	
 	.ifne	OPT_ENABLE_LOGGING
 	* reset logged tiles
-	lea	bg0_tile_log_table,a0
+	lea	tile_a_log_table,a0
 0:
 	clr.l	(a0)+
-	cmp.l	#bg0_tile_log_table_end,A0
+	cmp.l	#tile_a_log_table_end,A0
 	jne	0b
-	lea	bg1_tile_log_table,a0
+	lea	tile_b_log_table,a0
 0:
 	clr.l	(a0)+
-	cmp.l	#bg1_tile_log_table_end,A0
+	cmp.l	#tile_b_log_table_end,A0
 	jne	0b
-	lea	bg2_tile_log_table,a0
-0:
-	clr.l	(a0)+
-	cmp.l	#bg2_tile_log_table_end,A0
-	jne	0b
+
 	* reset logged tiles
 	lea	sprite_log_table,a0
 0:
@@ -1603,9 +1598,7 @@ level3_interrupt:
 	.ifne	OPT_ENABLE_LOGGING
 	* log fg_tiles/bg_tiles
 *	jbsr	log_used_hud_tiles
-*	jbsr	log_used_bg0_tiles
-*	jbsr	log_used_bg1_tiles
-*	jbsr	log_used_bg2_tiles
+	jbsr	log_used_a_tiles
 *	jbsr	log_used_sprites
 	lea		_custom,a5
 	.endif
@@ -4129,63 +4122,45 @@ log_used_hud_tiles:
 	jne		0b
 	rts	
 	
-log_used_bg0_tiles:
+log_used_a_tiles:
 	* scan the whole screen, see what was updated
 	* main screen
 
 	GET_MEMORY_START_IN_A6
-	move.l	a6,a5		| starts at 0 on cpu1
-	lea		bg0_tile_log_table,a0
-	jra	log_used_bgx_tiles
-	
-log_used_bg1_tiles:
-	* scan the whole screen, see what was updated
-	* main screen
+	lea		(0x2800,a6),a5		| color
+	lea		tile_a_log_table,a0
 
-	GET_MEMORY_START_IN_A6
-	lea	(0x1000,a6),a5		| starts at 0x2000 on cpu1
-	lea		bg1_tile_log_table+0x400*BG_TILE_NB_CLUTS,a0
-	jra	log_used_bgx_tiles
-	
-log_used_bg2_tiles:
-	* scan the whole screen, see what was updated
-	* main screen
-
-	GET_MEMORY_START_IN_A6
-	lea	(0x2000,a6),a5		| starts at 0x2000 on cpu1
-	lea		bg2_tile_log_table+0x400*BG_TILE_NB_CLUTS,a0
-	jra	log_used_bgx_tiles
-	
-	
-log_used_bgx_tiles:
 	move	#(1<<BG_TILE_NB_CLUTS_POW)-1,d4		| clut mask
 	move	#BG_TILE_NB_CLUTS_POW,d5		| nb clut pow
+	move.w	#4,d6		| offset for layer A
 
-
-	moveq 	#0,d7
+	* rows 0-1 and 30-31 are never displayed. Going from $80 to $780
+	move.w 	#0x80,d7
+	lea		(0x2000,a5),a4   | tiles
 0:
 
 	moveq	#0,d1
-	move.b	(a5,d7.w),d0	| tile code
-	move.b	(1,a5,d7.w),d1	| tile attribute
+	move.b	(a4,d7.w),d0	| tile code
+	move.b	(a5,d7.w),d1	| tile attribute
 
 	moveq	#0,d2
 	moveq	#0,d3
 	move.b	d0,d2	| code
 	move.b	d1,d3	| attribute + tile msbits
-	and.w	#0x3,d3
+	lsr.b	#6,d1   | palette code
+	and.w	#0x1F,d3
 	lsl.w	#8,d3	| tile offset
-	add.w	tile_bank_offset,d3
+	*tile_bank_offset: set it from the writes to $3D80 rather than from the level number. That register is only written at boot and at level start, so the upper bank stays selected after level 6+ ends. $10 gives 0, and $54 gives $2000.
+	*add.w	tile_bank_offset,d3   | needed level 6+ Add $2000 for levels 6 and up, 
 	add.w	d3,d2	| extended tile code
-	* clut lowest bits kind of "conflicts" with tile number
-	* highest bits
-
+	
 	lsl.l	d5,d2			| tile code * NB_CLUTS (long!)
-	add.l	d1,d2			| add clut
+	add.w	d6,d1           | add layer offset
+	add.l	d1,d2			| add clut (clut = layer * 4 + (attribute >> 6))
 	st.b	(a0,d2.l)
 20:
-	addq	#2,d7
-	cmp.w	#0x1000,d7
+	addq	#1,d7
+	cmp.w	#0x780,d7
 	jne		0b
 	rts
 	
@@ -5375,30 +5350,30 @@ osd_dump_logs:
 	lea		level_context_table,a0
 	move.b	(a0,d4.w),d4
 	add.b	#0x30,d4
-	move.b	d4,bg0_tile_log_index
-	move.b	d4,bg1_tile_log_index
-	move.b	d4,bg2_tile_log_index
+	move.b	d4,tile_a_log_index
+	move.b	d4,tile_b_log_index
+
 	move.b	d4,sprite_log_index
 	
-	lea		bg0_tile_log_table,a1
-	lea		bg0_tile_log_name(pc),a0
+	lea		tile_a_log_table,a1
+	lea		tile_a_log_name(pc),a0
 	move.l	#BG_TILE_LOG_LENGTH,d0
 	jbsr	resload_SaveFile(a2)
 	
-	lea		bg1_tile_log_table,a1
-	lea		bg1_tile_log_name(pc),a0
+	lea		tile_b_log_table,a1
+	lea		tile_b_log_name(pc),a0
 	move.l	#BG_TILE_LOG_LENGTH,d0
 	jbsr	resload_SaveFile(a2)
 	
-	lea		bg2_tile_log_table,a1
-	lea		bg2_tile_log_name(pc),a0
-	move.l	#BG_TILE_LOG_LENGTH,d0
-	jbsr	resload_SaveFile(a2)
-	
-	lea		sprite_log_table,a1
-	lea		sprite_log_name(pc),a0
-	move.l	#SPRITE_LOG_LENGTH,d0
-	jbsr	resload_SaveFile(a2)
+*	lea		bg2_tile_log_table,a1
+*	lea		bg2_tile_log_name(pc),a0
+*	move.l	#BG_TILE_LOG_LENGTH,d0
+*	jbsr	resload_SaveFile(a2)
+*	
+*	lea		sprite_log_table,a1
+*	lea		sprite_log_name(pc),a0
+*	move.l	#SPRITE_LOG_LENGTH,d0
+*	jbsr	resload_SaveFile(a2)
 	
 	GET_MEMORY_START_IN_A6
 	lea		(SPRITE_ADDRESS,a6),a1
@@ -5434,13 +5409,13 @@ cpu_log_name:
 	.asciz	"cpu_log"
 hud_tile_log_name:
 	.asciz	"hud_used_tiles"
-bg0_tile_log_name:
-	.ascii	"bg0_used_tiles_"
-bg0_tile_log_index:
+tile_a_log_name:
+	.ascii	"tile_a_used_tiles_"
+tile_a_log_index:
 	.asciz	"0"
-bg1_tile_log_name:
-	.ascii	"bg1_used_tiles_"
-bg1_tile_log_index:
+tile_b_log_name:
+	.ascii	"tile_b_used_tiles_"
+tile_b_log_index:
 	.asciz	"0"
 bg2_tile_log_name:
 	.ascii	"bg2_used_tiles_"
@@ -6163,14 +6138,14 @@ hud_tile_log_table:
 	* a lot of combinations aren't used (fortunately!)
 	.skip	HUD_TILE_LOG_LENGTH
 hud_tile_log_table_end:
-bg0_tile_log_table:
+tile_a_log_table:
 	* a lot of combinations aren't used (fortunately!)
 	.skip	BG_TILE_LOG_LENGTH
-bg0_tile_log_table_end:
-bg1_tile_log_table:
+tile_a_log_table_end:
+tile_b_log_table:
 	* a lot of combinations aren't used (fortunately!)
 	.skip	BG_TILE_LOG_LENGTH
-bg1_tile_log_table_end:
+tile_b_log_table_end:
 bg2_tile_log_table:
 	* a lot of combinations aren't used (fortunately!)
 	.skip	BG_TILE_LOG_LENGTH
