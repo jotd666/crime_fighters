@@ -406,6 +406,9 @@ def handle_special_addresses(input_dict,store_to_video,lines,i):
     if "[unchecked_address" in line:
         # give me the original instruction
         line = line.replace("_ADDRESS","_UNCHECKED_ADDRESS")
+    if "[palette_address" in line:
+        # give me the original instruction
+        line = line.replace("_ADDRESS","_PALETTE_ADDRESS")
     elif "[video_address" in line:
         # give me the original instruction
         line = line.replace("_ADDRESS","_UNCHECKED_ADDRESS")

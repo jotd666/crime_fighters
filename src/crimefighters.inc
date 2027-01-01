@@ -514,15 +514,32 @@ nz\@:
 	.macro	GET_UNCHECKED_BANK_ADDRESS_FUNC
 	lea		(a1,a0.w),a0		| a0 < 0x8000
 	.endm
+	
 	.macro GET_REG_BANK_ADDRESS	offset,reg
 	.ifeq	\offset
 	move.l	\reg,a0
 	.else
 	lea	\offset,a0
 	lea	(a0,\reg\().w),a0
-	.endif
+	.endif	
 	GET_BANK_ADDRESS_FUNC
 	.endm
+	
+	.macro GET_REG_PALETTE_ADDRESS	offset,reg
+	* check if palette bit is set
+	tst.b	palette_ram_selected
+	jne		okay\@
+	* if bit is set, we cannot continue, it would read/write
+	* in palette instead of RAM
+	jbsr	osd_get_last_known_pc
+	BREAKPOINT	"accessing palette memory with palette bit unset"
+	rts
+okay\@:	
+	GET_REG_UNCHECKED_ADDRESS	\offset,\reg
+	* add 0x10000 to get the address where the palette lies
+	add.l	#0x10000,a0
+	.endm
+
 	.macro GET_REG_UNCHECKED_BANK_ADDRESS	offset,reg
 	.ifeq	\offset
 	move.l	\reg,a0

@@ -21,11 +21,12 @@
 	.ifeq	OPT_ALIGNED_MEMORY
 	.global	ram_buffer
 	.global	rom_buffer
+	.global	palette_buffer
 
 
 	.else
 	.global ram_start_0000
-	.global rom_start_8000
+	.global palette_start_0000
 	.global	cpu_dev_ram_buffer
 	.endif
 	
@@ -46,12 +47,16 @@ ram_buffer:  | shared 0x0000, size=0x4000
 	.skip	0x2000	| not used (rom bank)
 rom_buffer:
 	.skip	0x10000-ROM_START
+palette_buffer:		| right after ROM
+	.skip	0x400
 
 	
 	.else
 cpu_dev_ram_buffer:
-	.skip	0x20000
+	.skip	0x20400
 ram_start_0000:
+	.long	0
+palette_start_0000:
 	.long	0
 	.endif
 

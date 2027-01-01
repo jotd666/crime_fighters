@@ -3753,10 +3753,20 @@ load_tile_bitmap:
 
 	
 * < D7: 0-0xFFF address
-* < A6: CPU 1 RAM
+* < A6: CPU RAM
 * uses x_offset computed from scrolling current params
 
 update_bg0_tile:
+	lea		tile_a_character_table,a0
+	lea		(0x2000,a6),a5
+	move.b	(a5,d7.w),d1
+	lea		(0x4000,a6),a5
+	move.b	(a5,d7.w),d0
+
+	cmp.b	#0x22,d0
+	jne		0f
+	BREAKPOINT	"kfjj"
+0:
 	rts
 
 

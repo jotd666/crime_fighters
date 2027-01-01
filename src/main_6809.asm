@@ -4455,37 +4455,37 @@ ADAB: 4C 38 40    CMPX   #$3840
 ADAE: 73 50       BEQ    $AE00
 ADB0: 47 31       LDU    ,Y++		; [bank_address] offset of palette entry
 ADB2: 41 21       LDD    ,X++		; [bank_address]
-ADB4: 58 51       STD    ,U++
+ADB4: 58 51       STD    ,U++		; [palette_address]
 ADB6: 41 21       LDD    ,X++		; [bank_address]
-ADB8: 58 51       STD    ,U++
+ADB8: 58 51       STD    ,U++		; [palette_address]
 ADBA: 41 21       LDD    ,X++		; [bank_address]
-ADBC: 58 51       STD    ,U++
+ADBC: 58 51       STD    ,U++		; [palette_address]
 ADBE: 41 21       LDD    ,X++		; [bank_address]
-ADC0: 58 51       STD    ,U++
+ADC0: 58 51       STD    ,U++		; [palette_address]
 ADC2: 41 21       LDD    ,X++		; [bank_address]
-ADC4: 58 51       STD    ,U++
+ADC4: 58 51       STD    ,U++		; [palette_address]
 ADC6: 41 21       LDD    ,X++		; [bank_address]
-ADC8: 58 51       STD    ,U++
+ADC8: 58 51       STD    ,U++		; [palette_address]
 ADCA: 41 21       LDD    ,X++		; [bank_address]
-ADCC: 58 51       STD    ,U++
+ADCC: 58 51       STD    ,U++		; [palette_address]
 ADCE: 41 21       LDD    ,X++		; [bank_address]
-ADD0: 58 51       STD    ,U++
+ADD0: 58 51       STD    ,U++		; [palette_address]
 ADD2: 41 21       LDD    ,X++		; [bank_address]
-ADD4: 58 51       STD    ,U++
+ADD4: 58 51       STD    ,U++		; [palette_address]
 ADD6: 41 21       LDD    ,X++		; [bank_address]
-ADD8: 58 51       STD    ,U++
+ADD8: 58 51       STD    ,U++		; [palette_address]
 ADDA: 41 21       LDD    ,X++		; [bank_address]
-ADDC: 58 51       STD    ,U++
+ADDC: 58 51       STD    ,U++		; [palette_address]
 ADDE: 41 21       LDD    ,X++		; [bank_address]
-ADE0: 58 51       STD    ,U++
+ADE0: 58 51       STD    ,U++		; [palette_address]
 ADE2: 41 21       LDD    ,X++		; [bank_address]
-ADE4: 58 51       STD    ,U++
+ADE4: 58 51       STD    ,U++		; [palette_address]
 ADE6: 41 21       LDD    ,X++		; [bank_address]
-ADE8: 58 51       STD    ,U++
+ADE8: 58 51       STD    ,U++		; [palette_address]
 ADEA: 41 21       LDD    ,X++		; [bank_address]
-ADEC: 58 51       STD    ,U++
+ADEC: 58 51       STD    ,U++		; [palette_address]
 ADEE: 41 21       LDD    ,X++		; [bank_address]
-ADF0: 58 51       STD    ,U++
+ADF0: 58 51       STD    ,U++		; [palette_address]
 ADF2: 41 C4 CD    LDD    <$CD
 ADF5: 54 00 01    ADDD   #$0001
 ADF8: 58 C4 CD    STD    <$CD
