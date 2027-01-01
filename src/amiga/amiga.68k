@@ -9,7 +9,7 @@ OPT_VBLIT_SCROLL_MODE = 0		| not needed: blits run in the frame they are recorde
 OPT_SKIP_UNCHANGED_ERASE = 1	| no background restore for a BOB that redraws over itself
 * Raster colour bars: whichever colour fills the screen owns the frame.
 *   red    level 1 entry, before call_irqs and the sound handler
-*   yellow update_other_layers (the tile renderer)
+*   yellow update_tile_layers (the tile renderer)
 *   green  really_update_sprites (erase + BOB list building)
 *   blue   after it: commit and kick the chain
 *   black  level 1 has returned - this band is the MAIN LOOP, the one
@@ -386,6 +386,7 @@ BIT_FIRE_2 = 5
 	.global	osd_read_p2_inputs
 	.global	osd_read_dsw2
 	.global	osd_read_dsw3
+	.global	osd_read_system
 	.global osd_set_x_scroll_register
 	.global osd_set_y_scroll_register
 	.global	osd_video_byte_dirty
@@ -1291,9 +1292,8 @@ force_all_screen_redraw:
 	move.w	d0,d5				| save scroll X
 	lsr.w	#3,D0	| divide by 8 to get real X tile offset
 	* now compute start address to fetch data from
-	move.w	#3*0x80,d7		| first rows are not visible with scroll=0, visible with=$10 ??
+	move.w	#3*0x40,d7		| first rows are not visible with scroll=0, visible with=$10 ??
 	* atm Y=0
-	lsl.w	#1,d0	| times 2
 	add.w	d0,d7	| start address
 
 	move.w	d7,d6	| save current Y
@@ -1311,15 +1311,15 @@ force_all_screen_redraw:
 	lsl.w	#6,d0
 	move.w	d0,x_offset
 
-	and.w	#0xFFF,d7		| wrap on memory
+	and.w	#0x7FF,d7		| wrap on memory
 	* force tile draw
 	movem.l	d1-d2/d5-d7/a6,-(a7)
 	jbsr	update_bg0_tile
 	movem.l	(a7)+,d1-d2/d5-d7/a6
 
-	add.w	#0x80,d7		| next row
+	add.w	#0x40,d7		| next row
 	dbf		d1,1b
-	addq.w	#0x2,d6			| next column
+	addq.w	#0x1,d6			| next column
 	add.w	#BG_TILE_WIDTH,d5	| keep track of current "scroll"
 	dbf		d2,0b
 	
@@ -1328,11 +1328,11 @@ force_all_screen_redraw:
 	clr.w	x_offset
 	* refresh HUD layer too
 	GET_MEMORY_START_IN_A6
-	lea	(0x3000,a6),a0
+	lea	(0x2000,a6),a0
 	move.w	#0x7FF,d0
 0:
-	jbsr	osd_video_word_dirty
-	addq	#2,a0
+	jbsr	osd_video_byte_dirty
+	addq	#1,a0
 	dbf		d0,0b
 	
 	
@@ -1359,8 +1359,7 @@ draw_column_tiles:
 
 	lsr.w	#3,D0	| divide by 8 to get real X tile offset
 	* now compute start address to fetch data from
-	lsl.w	#1,d0	| times 2
-	move.w	#3*0x80,d7		| first rows are not visible with scroll=0, visible with=$10 ??
+	move.w	#3*0x40,d7		| first rows are not visible with scroll=0, visible with=$10 ??
 	add.w	d0,d7	| start address
 
 	move.w	#COLUMN_SIZE,d2
@@ -1372,7 +1371,7 @@ draw_column_tiles:
 	jbsr	update_bg0_tile
 	movem.l	(a7)+,d2/d7/a6
 	
-	add.w	#0x80,d7			| next Y
+	add.w	#0x40,d7			| next Y
 	dbf		d2,0b
 	rts
 	
@@ -1501,10 +1500,11 @@ osd_set_bank:
 	.ifndef	RELEASE
 	cmp.w	#12,d7
 	jcs 	0f
-	BREAKPOINT	"CPU1: Bank out of range (d7)"
+	BREAKPOINT	"Bank out of range (d7)"
 0:
 	.endif
-
+	move.b	d7,current_bank
+	
 	lea		banks,a0
 	jbsr	compute_bank_base
 	move.l	a1,bank_base
@@ -1774,7 +1774,7 @@ level1_interrupt:
 	.ifne	OPT_COLOR_BARS
 	COLOR0_FLASH	0xFF0
 	.endif
-	jbsr	update_other_layers
+	jbsr	update_tile_layers
 	.ifndef	RELEASE
 	jbsr	clock_read
 	move.w	tile_logic_start_time,d1
@@ -1832,7 +1832,7 @@ level1_interrupt:
 	.endif
 	
 	jbsr	set_scroll_values
-	jbsr	update_other_layers
+	jbsr	update_tile_layers
 	jbsr		really_update_sprites
 
 
@@ -3484,17 +3484,6 @@ osd_set_y_scroll_register:
 0:
 	rts
 	
-* a0=screen address
-* we need to update code+attr anyway
-osd_video_byte_dirty:
-	move.l	a0,-(a7)
-	move.l	a0,d7
-	bclr	#0,d7
-	move.l	d7,a0
-	jbsr 	osd_video_word_dirty
-	move.l	(a7)+,a0
-	rts
-	
 
 
 * a0=screen address (preserved)
@@ -3504,24 +3493,23 @@ osd_video_byte_dirty:
 * there are 2 layers: 0/1/2 are 1 layer
 * 3 is HUD layer
 
-* allows 0000-4000 range
+* allows 2000-5800 range
 
-osd_video_word_dirty:
+osd_video_byte_dirty:
 	movem.l	a0-a1,-(a7)
 	move.l	a0,d7		| save address
 	sub.l	a6,d7
-	jmi		100f
-	* D7 >= 0x3000: sprite hud
-	lea		layer3_row_flags,a0
-	lea		layer3_flags,a1
+	cmp.w	#0x2800,d7
+	jcs		100f		| not a video address
 	cmp.w	#0x3000,d7
-	jcc		0f
-	lea		layer012_row_flags,a0
-	lea		layer012_flags,a1
-0:
-	and.w	#0xFFF,d7		| 0->FFF
+	jcc		100f
+	* Tiles A (main background, also ROM OK text)
+	lea		tiles_a_row_flags,a0
+	lea		tiles_a_flags,a1
+
+	and.w	#0x7FF,d7		| 0->FFF
 	move.w	d7,d6
-	lsr.w	#7,d6 			| divide by 0x80 (size of row)
+	lsr.w	#6,d6 			| divide by 0x40 (size of row)
 	st.b	(a0,d6.w)       | mark row as "needs inspection"
 	st.b	(a1,d7.w)       | mark precise tile as "needs redraw"
 100:
@@ -3529,10 +3517,10 @@ osd_video_word_dirty:
 	rts
 
 
-update_other_layers:
+update_tile_layers:
 	GET_MEMORY_START_IN_A6
-	lea	layer012_row_flags,a0
-	lea	layer012_flags,a1
+	lea	tiles_a_row_flags,a0
+	lea	tiles_a_flags,a1
 	lea	update_bg_tile,a2
 	jra	update_the_layer
 	
@@ -3553,25 +3541,16 @@ update_the_layer:
 	move	#NB_TILES_PER_ROW-1,d2
 	move	d6,d7		| address of start of row
 2:
-	tst.w	(a1,d7.w)
+	tst.b	(a1,d7.w)
 	jeq		3f
-
 	movem.l	a0-a2/a6/d0-d7,-(a7)
-	
-*	cmp.w	#0x188,d7
-*	jne		666f
-*	cmp.b	#0x10,d0
-*	jne		666f
-*	BREAKPOINT	"corner"
-*666:
-
 	jsr		(a2)
 	movem.l	(a7)+,a0-a2/a6/d0-d7
 3:
-	addq	#2,d7
+	addq	#1,d7
 	dbf		d2,2b
 1:
-	add.w	#NB_TILES_PER_ROW*2,d6
+	add.w	#NB_TILES_PER_ROW,d6
 	dbf		D0,0b
 	rts
 	
@@ -3757,31 +3736,60 @@ load_tile_bitmap:
 * uses x_offset computed from scrolling current params
 
 update_bg0_tile:
-	lea		tile_a_character_table,a0
-	lea		(0x2000,a6),a5
+	ACK_TILE_DIRTY
+
+	moveq	#0,d1
+	move.l	tile_a_character_table,a0
+	lea		(0x2800,a6),a5
 	move.b	(a5,d7.w),d1
-	lea		(0x4000,a6),a5
+	lea		(0x2000,a5),a5
 	move.b	(a5,d7.w),d0
+
+	moveq	#0,d2
+	moveq	#0,d3
+	move.b	d0,d2	| code
+	move.b	d1,d3	| attribute + tile msbits
+	lsr.b	#6,d1   | palette code
+	and.w	#0x1F,d3
+	lsl.w	#8,d3	| tile offset
+	*tile_bank_offset: set it from the writes to $3D80 rather than from the level number. That register is only written at boot and at level start, so the upper bank stays selected after level 6+ ends. $10 gives 0, and $54 gives $2000.
+	*add.w	tile_bank_offset,d3   | needed level 6+ Add $2000 for levels 6 and up, 
+	add.w	d3,d2	| extended tile code
+	
+
+	move.l	(a0,d2.w*4),d2
+	jeq		100f			| tile not registered
+	move.l	d2,a0
+	addq	#4,d1			| tiles A palette: add 4
+	move.l	(a0,d1.w*4),d1
+	jeq		100f			| clut not registered
 
 	cmp.b	#0x22,d0
 	jne		0f
 	BREAKPOINT	"kfjj"
-0:
+0:	
+	move.l	d1,a0
+	lea		bg_tile_address_table,a1
+	add.w	d7,a1
+	moveq	#0,d0
+	moveq	#0,d1
+	move.b	(a1)+,d0	| X
+	move.b	(a1)+,d1	| Y
+	lea		mulBG_NB_BYTES_PER_ROW_table,a1
+	move.w	(a1,d1.w*2),d1	| Y offset
+	lsl.w	#3,d1		| times 8
+	add.w 	d1,d0
+	move.l	playfield_drawn_screen_ptr,a1
+	add.w 	d0,a1
+	
+	
+100:
 	rts
 
 
-
-empty_planes:
-	.skip	(NB_PLAYFIELD_PLANES)*4
-	.long	empty_planes		| mask is zeroes
-	
-temp_buffer:
-	.skip	8*NB_PLAYFIELD_PLANES
-	
-plane_offset:
-	.word	0
-	
-
+osd_read_system:
+	st.b	d0
+	rts
 
 	
 cache_fg_tiles_address:
@@ -3836,26 +3844,24 @@ cache_bg_tiles_address:
 	move.b	d0,(a0)+		| store offset
 	move.b	d1,(a0)+		| store offset
 
-	addq.w	#2,d7
-	cmp.w	#0x1000,d7
+	addq.w	#1,d7
+	cmp.w	#0x800,d7
 	jne		0b
 	rts
 
 
-* < D7: 0-0x1000
+* < D7: 0-0x800
 * > D0/D1: screen X/Y coords 
 compute_bg_tile_xy:
 	moveq	#0,d0
 	move.b	d7,d0
 	
-	and.b	#0x7F,d0	| x
-	lsr.b	#1,d0		| divide by 2: X in [0..63]
+	and.b	#0x3F,d0	| x 0-63
 	
 	move.w	d7,d1
-	lsr.w	#7,d1		| Y
-	subq	#3,d1		| first 3 rows aren't visible
+	lsr.w	#6,d1		| Y
+	subq	#1,d1		| first row isn't visible
 	and.w	#0x1F,d1	| tile height is 32*8
-
 	rts
 0:
 	* invalid
@@ -5647,9 +5653,9 @@ bg_tile_palette:
 
 tile_bank_offset:
 	.word	0
-layer012_row_flags:
+tiles_a_row_flags:
 	.skip	NB_TILE_ROWS
-layer012_flags:
+tiles_a_flags:
 	.skip	NB_TILES_PER_ROW*NB_TILE_ROWS*2
 layer3_row_flags:
 	.skip	NB_TILE_ROWS

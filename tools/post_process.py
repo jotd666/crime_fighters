@@ -439,12 +439,16 @@ def doit(bank):
     global_symbols = []
     # game_specific: replace or remove I/O addresses
     input_dict = {
+    "system_3f80":"read_system",
+    "x_scroll_3a00":"set_x_scroll_register",
     "watchdog_3f88":"",
     "flip_control_3e80":"",
     "k052109_mapping_at_reset_7c00":"",
 "sprite_shadow_mode_5801":"",
 "row_col_scroll_mode_3c80":"",
 "sprite_irq_control_5800":"",
+"player_1_port_3f81":"read_p1_inputs",
+"player_2_port_3f82":"read_p2_inputs",
 "dsw2_3f83":"read_dsw2",
 "dsw3_3f84":"read_dsw3",
 

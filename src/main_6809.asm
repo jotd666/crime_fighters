@@ -431,6 +431,7 @@ rom_checksum_82e4:
 831C: 9C          ASLA
 831D: 62 E3       BCC    $8302
 831F: 60 F5       BRA    $8316
+
 8321: 42 EF 4A    LDX    #jump_table_ef4a
 8324: A8 A8       JMP    [A,X]	; [indirect_jump] [nb_entries=15]
 8326: 12 07 3F 88 LDA    watchdog_3f88
@@ -535,7 +536,7 @@ rom_checksum_82e4:
 8412: 12 07 3E 80 LDA    flip_control_3e80
 8416: 30 02       ORA    #$02
 8418: 3A 07 3E 80 STA    flip_control_3e80
-841C: 3C EF       ANDCC  #$EF
+841C: 3C EF       ANDCC  #$EF		; enables interrupts
 841E: 10 00       LDA    #$00
 8420: 3A 07 3C 80 STA    row_col_scroll_mode_3c80
 8424: 40 70 70    LDD    #$7070
@@ -1007,7 +1008,7 @@ irq_84b5:  		; [global]
 88B9: 4C 05 A2    CMPX   #$05A2
 88BC: 72 F9       BCS    $88B7
 88BE: 42 3A 00    LDX    #x_scroll_3a00
-88C1: 58 21       STD    ,X++
+88C1: 58 21       STD    ,X++			; [unchecked_address]
 88C3: 4C 3B F1    CMPX   #$3BF1
 88C6: 72 F9       BCS    $88C1
 88C8: 42 5A 00    LDX    #$5A00
@@ -1015,7 +1016,7 @@ irq_84b5:  		; [global]
 88CD: 4C 5B F1    CMPX   #$5BF1
 88D0: 72 F9       BCS    $88CB
 88D2: 42 38 0C    LDX    #$380C
-88D5: 58 21       STD    ,X++
+88D5: 58 21       STD    ,X++			; [unchecked_address]
 88D7: 4C 38 34    CMPX   #$3834
 88DA: 72 F9       BCS    $88D5
 88DC: 42 58 0C    LDX    #$580C
