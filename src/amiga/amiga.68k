@@ -91,6 +91,7 @@ START_HOST_SCROLL_X = (CORKSCREW_NB_SCREENS/2)*256
 NB_TILE_ROWS = 0x20
 NB_TILES_PER_ROW = 0x40
 
+
 * 0 x, 2 y, 4 height, 6 width, 8 object code, then the identity key:
 * 10 xsum (raw 9 bit X + host scroll), 12 raw Y, 13 attr1, 14 attr2, 15 color
 PREVIOUS_SPRITE_SIZE = 16
@@ -3764,10 +3765,6 @@ update_bg0_tile:
 	move.l	(a0,d1.w*4),d1
 	jeq		100f			| clut not registered
 
-	cmp.b	#0x22,d0
-	jne		0f
-	BREAKPOINT	"kfjj"
-0:	
 	move.l	d1,a0
 	lea		bg_tile_address_table,a1
 	add.w	d7,a1
@@ -3780,13 +3777,51 @@ update_bg0_tile:
 	lsl.w	#3,d1		| times 8
 	add.w 	d1,d0
 	move.l	playfield_drawn_screen_ptr,a1
-	add.w 	d0,a1
-	
-	
+	move.l	playfield_displayed_screen_ptr,a2
+	lea		background_restore_buffer,a3
+	add.w 	d0,a1		| screen offset
+	add.w 	d0,a2		| screen offset
+	add.w 	d0,a3		| screen offset
+	* a0 is pointing on the tile bitplanes
+	move.w	#NB_BG_PLANES-1,d7
+	move.w	#BG_SCREEN_PLANE_SIZE-BG_TILE_HEIGHT*BG_NB_BYTES_PER_ROW,d5
+	move.w	#BG_NB_BYTES_PER_ROW,d4
+bg_plane_loop:
+	move.l	(a0)+,d0
+	jeq		blank_plane
+	* plane has data
+	move.l	d0,a4
+0:
+	move.b	(a4)+,d0		| char bitmap data
+	move.b	d0,(a1)			| on all 3 bitplanes
+	move.b	d0,(a2)
+	move.b	d0,(a3)
+	add.w	d4,a1
+	add.w	d4,a2
+	add.w	d4,a3
+	dbf		d6,0b
+bg_next_plane:
+	add.w	d5,a1
+	add.w	d5,a2
+	add.w	d5,a3
+	dbf		d7,bg_plane_loop
 100:
 	rts
 
-
+blank_plane:
+	move.w	#BG_TILE_HEIGHT-1,d6
+0:
+	clr.b	(a1)
+	clr.b	(a2)
+	clr.b	(a3)
+	add.w	d4,a1
+	add.w	d4,a2
+	add.w	d4,a3
+	dbf		d6,0b
+	* next plane
+	jra		bg_next_plane
+	
+	
 osd_read_system:
 	st.b	d0
 	rts
